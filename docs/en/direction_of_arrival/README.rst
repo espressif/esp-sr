@@ -10,7 +10,7 @@ The ESP-SR DOA (Direction of Arrival) module estimates the direction of a sound 
 
 .. note::
 
-   The embedded DOA module described in this document is supported on ESP32-P4 and ESP32-S31.
+   The embedded DOA module described in this document is supported on ESP32-P4 and ESP32-S31. For other chips, see `Related Component`_.
 
 The embedded DOA module has the following features:
 
@@ -212,3 +212,8 @@ The following table shows typical resource usage and performance data (16 kHz sa
       - Frame length is 8 ms (128 samples per channel at 16 kHz).
       - Test setting: ESP32-S31 @ 320 MHz, OCT PSRAM @ 250 MHz, 4-mic uniform circular array (radius 5 cm).
       - Actual resource consumption may vary slightly depending on the number of microphones, compiler optimization level, and specific configuration.
+
+Related Component
+-----------------
+
+For direction of arrival on chips other than ESP32-P4 and ESP32-S31, see `esp_apa_doa <https://components.espressif.com/components/espressif/esp_apa_doa>`__. Supported chips and microphone arrays are described in that component.

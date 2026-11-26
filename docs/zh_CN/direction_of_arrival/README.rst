@@ -10,7 +10,7 @@ ESP-SR DOA（Direction of Arrival，声源定向）模块用于估计声源相�
 
 .. note::
 
-   本文档介绍的嵌入式 DOA 模块目前支持 ESP32-P4 和 ESP32-S31。
+   本文档介绍的嵌入式 DOA 模块目前支持 ESP32-P4 和 ESP32-S31。其他芯片请参见 :ref:`相关组件 <zh-doa-related>`。
 
 嵌入式 DOA 模块具有以下特点：
 
@@ -212,3 +212,10 @@ ESP-SR DOA（Direction of Arrival，声源定向）模块用于估计声源相�
       - 帧长为 8 ms（16 kHz 采样率下每通道 128 个采样点）。
       - 测试条件：ESP32-S31 @ 320 MHz，OCT PSRAM @ 250 MHz，4 麦均匀圆阵（半径 5 cm）。
       - 实际资源消耗可能因麦克风数量、编译器优化等级和具体配置略有差异。
+
+.. _zh-doa-related:
+
+相关组件
+--------
+
+在 ESP32-P4 和 ESP32-S31 以外的芯片上进行声源定向时，请参见 `esp_apa_doa <https://components.espressif.com/components/espressif/esp_apa_doa>`__。支持的芯片和麦克风阵列以该组件的说明为准。
