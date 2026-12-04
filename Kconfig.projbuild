@@ -60,6 +60,57 @@ choice SR_VADN_MODEL_LOAD
 	    depends on IDF_TARGET_ESP32S3 ||  IDF_TARGET_ESP32P4 ||  IDF_TARGET_ESP32S31
 endchoice
 
+menuconfig SR_AEC_ENABLE
+    bool "Acoustic Echo Cancellation (AEC)"
+    default y
+    help
+        Enable Acoustic Echo Cancellation (AEC) engines.
+        Disable this option to exclude all AEC engines from the firmware
+        to reduce binary size.
+
+if SR_AEC_ENABLE
+
+    config SR_AEC_SR
+        bool "SR/FD AEC (SR_AEC)"
+        default y
+        help
+            Link the Speech Recognition / Full-Duplex AEC engine
+            (AEC_MODE_SR_LOW_COST, AEC_MODE_SR_HIGH_PERF,
+            AEC_MODE_FD_LOW_COST, AEC_MODE_FD_HIGH_PERF, and SR_S32 on
+            other targets).
+
+    config SR_AEC_VC
+        bool "Voice Communication AEC (VCAEC)"
+        default y
+        depends on IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32S31 || IDF_TARGET_ESP32P4
+        help
+            Link the Voice Communication / VOIP AEC engine
+            (AEC_MODE_VOIP_LOW_COST, AEC_MODE_VOIP_HIGH_PERF).
+
+    config SR_AEC_DR
+        bool "Dereverberation + AEC (DR_AEC)"
+        default y
+        depends on IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32S31 || IDF_TARGET_ESP32P4
+        help
+            Link the joint Dereverberation and AEC engine
+            (AEC_MODE_DR_LOW_COST, AEC_MODE_DR_HIGH_PERF).
+
+    choice SR_AECN_MODEL_LOAD
+        prompt "Select acoustic echo cancellation model (AECNET)"
+        default SR_AECN_NONE
+        depends on IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32S31 || IDF_TARGET_ESP32P4
+        help
+            Select the neural AEC model to be loaded.
+
+        config SR_AECN_NONE
+            bool "None"
+
+        config SR_AECN_AECNET1
+            bool "AECNET1 (DRAEC + two-stage DTLN, aecnet1)"
+    endchoice
+
+endif # SR_AEC_ENABLE
+
 
 menu "Load Multiple Wake Words (WakeNet9s)"
 

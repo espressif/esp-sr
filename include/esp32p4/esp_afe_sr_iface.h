@@ -25,6 +25,15 @@ typedef enum {
 } afe_vad_state_t;
 
 /**
+ * @brief DOA information of one separated source direction
+ */
+typedef struct {
+    float doa_degrees;         // DOA azimuth in degrees [0, 360), or -1.0f if invalid/unused
+    float doa_conf;            // Confidence in [0, 1] for this DOA entry
+    vad_state_t doa_vad_state; // VAD state of this DOA direction (VAD_SPEECH or VAD_SILENCE)
+} afe_doa_info_t;
+
+/**
  * @brief The result of fetch function
  */
 typedef struct afe_fetch_result_t {
@@ -46,6 +55,9 @@ typedef struct afe_fetch_result_t {
     int16_t *raw_data;       // the multi-channel output data of audio.
     int raw_data_channels;   // the channel number of raw data
     float ringbuff_free_pct; // the percent of ringbuff free size. if the value is larger than 0.5, it means the ringbuff is busy. 
+    afe_doa_info_t *doa;     // DOA entries sorted by doa_conf descending (up to mic_num entries); doa_degrees is -1 if unused
+    bool interactive_state;  // true: wake-word channel is locked; false: VAD-selected channels are mixed
+    int interactive_timeout_ms; // remaining silence time in ms before interactive_state expires and returns to inactive state (0 when inactive)
     void *reserved;          // reserved for future use
 } afe_fetch_result_t;
 
@@ -221,6 +233,17 @@ typedef int (*esp_afe_sr_iface_op_enable_func_t)(esp_afe_sr_data_t *afe);
 typedef int (*esp_afe_sr_iface_op_add_wakenet_func_t)(esp_afe_sr_data_t *afe, const char *model_name);
 
 /**
+ * @brief Get the DOA information array of the current frame.
+ *
+ * The returned array has up to mic_num entries sorted by doa_conf in descending order.
+ * Unused entries at the tail have doa_degrees = -1.0f and doa_conf = 0.0f.
+ *
+ * @param afe          The AFE_SR object to query
+ * @return             Pointer to the internal afe_doa_info_t array, or NULL if unavailable
+ */
+typedef afe_doa_info_t *(*esp_afe_sr_iface_op_get_doa_info_t)(esp_afe_sr_data_t *afe);
+
+/**
  * @brief Print all functions/modules/algorithms pipeline.
  *       The pipeline is the order of the functions/modules/algorithms.
  *       The format like this: [input] -> |AEC(VOIP_HIGH_PERF)| -> |WakeNet(wn9_hilexin)| -> [output]
@@ -271,6 +294,7 @@ typedef struct {
     esp_afe_sr_iface_op_disable_func_t disable_agc;
     esp_afe_sr_iface_op_enable_func_t enable_agc;
     esp_afe_sr_iface_op_add_wakenet_func_t add_wakenet_model;
+    esp_afe_sr_iface_op_get_doa_info_t get_doa_info;
     esp_afe_sr_iface_op_print_pipeline_t print_pipeline;
     esp_afe_sr_iface_op_destroy_t destroy;
 } esp_afe_sr_iface_t;

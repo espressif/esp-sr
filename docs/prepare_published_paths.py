@@ -16,7 +16,7 @@ from pathlib import Path
 
 # published path (relative to repo root) -> source path in this repo, or None
 PUBLISHED_TO_SOURCE: dict[str, str | None] = {
-    "include/esp32s3/esp_aec.h": "components/esp_audio_processor/esp_aec.h",
+    "include/esp32s3/esp_aec.h": "components/aecnet/esp_aec.h",
     "include/esp32p4/esp_doa_capon_embedded.h": "components/esp_audio_processor/esp_doa_capon_embedded.h",
     "include/esp32p4/esp_gsc.h": "components/esp_audio_processor/esp_gsc.h",
     "test_apps/esp-sr-afe/main/test_afe.cpp": "tests/main/test_afe.cpp",

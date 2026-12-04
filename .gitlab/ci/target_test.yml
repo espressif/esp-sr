@@ -102,6 +102,29 @@ test_esp_sr_gsc_doa:
   variables:
     TEST_FOLDER: "./test_apps/esp-sr-gsc-doa"
 
+test_esp_sr_aecnet:
+  extends:
+    - .pytest_template
+    - .rules:build:test_esp_sr
+  needs:
+    - job: build_esp_sr_aecnet
+      artifacts: true
+      optional: true
+  parallel:
+    matrix:
+      - IMAGE: "espressif/idf:release-v5.5"
+        IDF_VERSION: "5.5"
+        TEST_TARGET: esp32s3
+        TEST_ENV: esp32s3
+      - IMAGE: "espressif/idf:release-v5.5"
+        IDF_VERSION: "5.5"
+        TEST_TARGET: esp32p4
+        TEST_ENV: esp32p4
+  tags:
+    - ${TEST_ENV}
+  variables:
+    TEST_FOLDER: "./test_apps/esp-sr-aecnet"
+
 test_esp_tts:
   extends:
     - .pytest_template

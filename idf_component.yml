@@ -4,7 +4,7 @@ url: https://github.com/espressif/esp-sr
 dependencies:
   idf: ">=5.0"
   espressif/dl_fft: ">=0.6.0"
-  espressif/esp-dl: "3.3.13"
+  espressif/esp-dl: "3.3.16"
   espressif/cjson: "^1.7.19"
   espressif/esp-dsp:
     version: "1.8.0"
