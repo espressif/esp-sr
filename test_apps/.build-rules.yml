@@ -30,5 +30,5 @@ test_apps/esp-sr-gsc-doa:
 
 test_apps/esp-sr-aecnet:
   enable:
-    - if: IDF_TARGET in ["esp32s3", "esp32p4"]
+    - if: IDF_TARGET in ["esp32s3", "esp32p4", "esp32s31"]
       temporary: false
