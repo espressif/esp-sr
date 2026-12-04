@@ -110,6 +110,11 @@ build_esp32s31_afe:
   variables:
     EXAMPLES_PATH: "test_apps/esp-sr-afe"
 
+build_esp32s31_aecnet:
+  extends: .build_esp32s31_template
+  variables:
+    EXAMPLES_PATH: "test_apps/esp-sr-aecnet"
+
 build_esp_tts:
   extends:
     - .build_test_template

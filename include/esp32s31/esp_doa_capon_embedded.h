@@ -18,7 +18,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#include "gsc_core_types.h"
+#include "esp_mic_layout.h"
 
 /* Memory placement:
  * - Per-frame hot buffers (~57KB for 4 mics) are always allocated in

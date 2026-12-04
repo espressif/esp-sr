@@ -29,6 +29,10 @@ typedef enum {
     DET_MODE_2CH_95 = 3,   // Aggressive, Load from psram, 2 channels
     DET_MODE_3CH_90 = 4,   // Normal, Load from flash, 3 channels, just for wakenet10
     DET_MODE_3CH_95 = 5,   // Aggressive, Load from psram, 3 channels
+    DET_MODE_4CH_90 = 6,   // Normal, Load from flash, 4 channels, just for wakenet10
+    DET_MODE_4CH_95 = 7,   // Aggressive, Load from psram, 4 channels
+    DET_MODE_5CH_90 = 8,   // Normal, Load from flash, 5 channels, just for wakenet10
+    DET_MODE_5CH_95 = 9,   // Aggressive, Load from psram, 5 channels
 } det_mode_t;
 
 typedef struct {
