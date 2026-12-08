@@ -24,7 +24,7 @@ NSNet 目前提供三个模型：**追求极致的人工智能语音降噪效果
 - 帧长：512 个采样点（32 ms），帧移：256 个采样点（16 ms），端到端延迟更低
 - 基于 ERB 的复数比掩码（CRM）：float32 推理，无量化损失，网络仅 48.2K 参数（权重约 100 KB）
 - 支持单通道处理，并支持多通道共享掩码模式（与 nsnet2 相同的 ``create_mc()`` / ``process_mc()`` 语义）
-- 支持芯片：ESP32-P4 和 ESP32-S31（均已实测；接口同样面向 ESP32-S3 目标编译）
+- 支持芯片：ESP32-P4 和 ESP32-S31。暂不支持 ESP32-S3
 - 单核 CPU 占用约 20%（ESP32-P4 @ 400 MHz 实测）
 
 ``nsnet4`` 是一个 int16 量化的降噪模型（GTCRN 架构），具有以下特点：
@@ -34,7 +34,7 @@ NSNet 目前提供三个模型：**追求极致的人工智能语音降噪效果
 - 基于 ERB 的复数比掩码（CRM）：int16 定点推理，由 PIE 协处理器加速
 - 权重（约 194 KB）从 model 分区加载，驻留 PSRAM 并在实例间共享；几乎不占用内部 SRAM
 - 仅支持单通道处理：无多通道共享掩码后端（``create_mc()`` / ``process_mc()`` 为 ``NULL``）
-- 支持芯片：ESP32-P4 和 ESP32-S31
+- 支持芯片：ESP32-P4 和 ESP32-S31。暂不支持 ESP32-S3
 - 单核 CPU 占用约 16%（ESP32-P4 @ 400 MHz 实测）
 
 .. note::
@@ -123,6 +123,39 @@ nsnet4 的 int16 权重以私有二进制形式存放在 ``model`` 分区（由 
 
 资源消耗
 --------
+
+``nsnet3`` 和 ``nsnet4`` 暂不支持 ESP32-S3。ESP32-S3 目前只有 ``nsnet2`` 的实测。
+
+在 ESP32-S3 v0.1 @ 240 MHz、Octal PSRAM 8 MB @ 80 MHz 上实测（``nsnet2``，32 ms 帧移，flash @ 80 MHz）：
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 16 18 16 22 16
+
+   * - 模型（帧移）
+     - 通道数
+     - 内部 RAM (KB)
+     - PSRAM (KB)
+     - 每帧耗时 (us)
+     - CPU 占用 (%)
+   * - nsnet2（32 ms）
+     - 1
+     - 8.4
+     - 386.5
+     - 8167
+     - 25.52
+   * - nsnet2（32 ms）
+     - 4（共享掩码）
+     - 8.4
+     - 423.7
+     - 11412
+     - 35.66
+
+.. note::
+
+   - 测试条件：ESP32-S3 v0.1 @ 240 MHz，指令 cache 32 KB，数据 cache 64 KB，数据 cache 行 64 B。Octal PSRAM 8 MB @ 80 MHz。
+   - 内存是 ``create()`` 或 ``create_mc()`` 占用的堆，不含检测用的 PCM 缓冲区。CPU 占用是 ``process()`` 平均耗时除以 32 ms 帧移。统计前丢掉 20 帧，再平均随后的帧。
+   - ``examples/nsnet4`` 在 ESP32-S3 上只能选择 ``nsnet2``。``nsnet3`` 与 ``nsnet4`` 暂不支持该芯片。
 
 在 ESP32-P4 @ 400 MHz 上实测（OCT PSRAM @ 250 MHz，flash @ 80 MHz）：
 

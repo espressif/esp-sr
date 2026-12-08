@@ -12,7 +12,7 @@ Espressif Speech Wake-up Solution Customization Process
 Wake Word Customization Process
 -------------------------------
 
-Espressif provides users with the **wake word customization** :
+Espressif provides users with the **wake word customization**. The service supports Chinese, English, French, Japanese, German, Spanish, Portuguese, and Russian.
 
 #. Espressif has already opened some wake words for customers' commercial use, such as "HI Leixi", or "Nihao Xiaoxin".
 

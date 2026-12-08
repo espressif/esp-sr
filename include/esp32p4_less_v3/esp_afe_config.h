@@ -34,9 +34,12 @@ typedef enum {
 
 // Set AFE type
 typedef enum {
-    AFE_TYPE_SR = 0,    // Speech recognition scenarios, excluding nonlinear noise suppression
-    AFE_TYPE_VC = 1,    // Voice communication scenarios, 16KHz input, including nonlinear noise suppression
-    AFE_TYPE_VC_8K = 2, // Voice communication scenarios, 8KHz input, note that the input data must be 8KHz
+    AFE_TYPE_SR = 0, /**< @deprecated Will be removed in V3.1. Use AFE_TYPE_FD instead.
+                      * Speech recognition scenarios, excluding nonlinear noise suppression. */
+    AFE_TYPE_VC = 1, /**< @deprecated Will be removed in V3.1. Use AFE_TYPE_FD instead.
+                      * Voice communication scenarios, 16 kHz input, including nonlinear noise suppression. */
+    AFE_TYPE_VC_8K = 2, /**< @deprecated Will be removed in V3.1. Use AFE_TYPE_FD instead.
+                         * Voice communication scenarios, 8 kHz input; input data must be 8 kHz. */
     AFE_TYPE_FD = 3,        // Full duplex single or multi-microphone scenarios, including nonlinear noise suppression
     AFE_TYPE_FAR_FIELD = 4, // Multi-microphone far-field scenarios (2 or more microphones), including dereverberation
 } afe_type_t;
@@ -212,7 +215,8 @@ typedef struct {
  *
  * @param input_format     The input format
  * @param models           Models from partition, which is configured by Kconfig
- * @param type             The type of afe, AFE_TYPE_SR or AFE_TYPE_VC
+ * @param type             The type of afe. Prefer AFE_TYPE_FD or AFE_TYPE_FAR_FIELD;
+ *                         AFE_TYPE_SR / AFE_TYPE_VC / AFE_TYPE_VC_8K will be removed in V3.1
  * @param mode             The mode of afe, AFE_MODE_LOW_COST or AFE_MODE_HIGH_PERF
  *
  * Microphone coordinates are not an argument (pcm_config.mic_coord is NULL).
@@ -237,7 +241,8 @@ afe_config_t *afe_config_init(const char *input_format, srmodel_list_t *models, 
  *                 "RXNM" for a 2-mic board with an unused slot 'N').
  *                 Both input_format and mic_coord must contain valid data.
  * @param models   Models from partition, which is configured by Kconfig
- * @param type     The type of afe, AFE_TYPE_SR, AFE_TYPE_VC, AFE_TYPE_VC_8K, AFE_TYPE_FD, or AFE_TYPE_FAR_FIELD
+ * @param type     The type of afe. Prefer AFE_TYPE_FD or AFE_TYPE_FAR_FIELD;
+ *                 AFE_TYPE_SR / AFE_TYPE_VC / AFE_TYPE_VC_8K will be removed in V3.1
  * @param mode     The mode of afe, AFE_MODE_LOW_COST or AFE_MODE_HIGH_PERF
  *
  * @return afe_config_t*  The default config of afe, or NULL if layout has no valid data

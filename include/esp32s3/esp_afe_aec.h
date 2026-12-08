@@ -38,7 +38,8 @@ typedef struct {
  * @param filter_length    The length of filter. The larger the filter, the higher the CPU loading.
  *                         Recommended filter_length = 4 for esp32s3 and esp32p4. Recommended filter_length = 2 for
  * esp32c5.
- * @param type             The type of afe, AFE_TYPE_SR or AFE_TYPE_VC
+ * @param type             The type of afe. Prefer AFE_TYPE_FD;
+ *                         AFE_TYPE_SR / AFE_TYPE_VC / AFE_TYPE_VC_8K will be removed in V3.1
  * @param mode             The mode of afe, AFE_MODE_LOW_COST or AFE_MODE_HIGH_PERF
  *
  * @return afe_config_t*  The default config of afe

@@ -3,7 +3,7 @@ Espressif Microphone Design Guidelines
 
 :link_to_translation:`zh_CN:[中文]`
 
-This document provides microphone design guidelines and suggestions for the {IDF_TARGET_NAME} series of audio development boards.
+This document provides microphone design guidelines and suggestions for Espressif audio development boards.
 
 Microphone Electrical Performance Requirement
 ---------------------------------------------

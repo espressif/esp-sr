@@ -5,11 +5,11 @@ ESP-SR 用户指南
 
 .. only:: html
 
-    **本文档仅包含针对 {IDF_TARGET_NAME} 芯片的 ESP-SR 使用**。如需了解其他芯片，请在页面左上方的下拉菜单中选择您的目标芯片。
+    **本文档包含 ESP32、ESP32-S3、ESP32-P4 和 ESP32-S31 的 ESP-SR 使用说明。**
 
 .. only:: latex
 
-    **本文档仅包含针对 {IDF_TARGET_NAME} 芯片的 ESP-SR 使用**。
+    **本文档包含 ESP32、ESP32-S3、ESP32-P4 和 ESP32-S31 的 ESP-SR 使用说明。**
 
 .. toctree::
     :hidden:
@@ -19,6 +19,7 @@ ESP-SR 用户指南
     声学回声消除 (AEC) <acoustic_echo_cancellation/README>
     声源定向 (DOA) <direction_of_arrival/README>
     GSC 波束形成 <gsc_beamforming/README>
+    FixBeam 波束形成 <fixbeam_beamforming/README>
     深度学习波束形成 <nn_beamforming/README>
     语音唤醒 WakeNet <wake_word_engine/index>
     VAD vadnet <vadnet/README>

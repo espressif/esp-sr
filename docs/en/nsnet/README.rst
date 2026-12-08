@@ -24,7 +24,7 @@ NSNet currently offers three models: **for maximum AI noise-suppression performa
 - Frame length: 512 samples (32 ms), frame shift: 256 samples (16 ms), for lower end-to-end latency
 - ERB-based complex ratio mask (CRM): float32 inference with no quantization loss, and only 48.2K parameters (about 100 KB of weights)
 - Single-channel processing, plus the same multi-channel shared-mask mode as nsnet2 (identical ``create_mc()`` / ``process_mc()`` semantics)
-- Supported chips: ESP32-P4 and ESP32-S31 (both measured; the interface also builds for the ESP32-S3 target)
+- Supported chips: ESP32-P4 and ESP32-S31. ESP32-S3 is not supported yet
 - About 20% single-core CPU usage (measured on ESP32-P4 @ 400 MHz)
 
 ``nsnet4`` is an int16-quantized noise suppression model (GTCRN architecture) with the following features:
@@ -34,7 +34,7 @@ NSNet currently offers three models: **for maximum AI noise-suppression performa
 - ERB-based complex ratio mask (CRM): int16 fixed-point inference accelerated by the PIE coprocessor
 - Weights (about 194 KB) are loaded from the model partition, reside in PSRAM and are shared between instances; almost no internal SRAM is used
 - Single-channel processing only: there is no multi-channel shared-mask backend (``create_mc()`` / ``process_mc()`` are ``NULL``)
-- Supported chips: ESP32-P4 and ESP32-S31
+- Supported chips: ESP32-P4 and ESP32-S31. ESP32-S3 is not supported yet
 - About 16% single-core CPU usage (measured on ESP32-P4 @ 400 MHz)
 
 .. note::
@@ -123,6 +123,39 @@ The ``examples/nsnet`` application demonstrates both interfaces:
 
 Resource Consumption
 --------------------
+
+``nsnet3`` and ``nsnet4`` do not support ESP32-S3 yet. The ESP32-S3 numbers below are ``nsnet2`` only.
+
+Measured on ESP32-S3 v0.1 @ 240 MHz, Octal PSRAM 8 MB @ 80 MHz (``nsnet2``, 32 ms frame shift, flash @ 80 MHz):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 16 18 16 22 16
+
+   * - Model (frame shift)
+     - Channels
+     - Internal RAM (KB)
+     - PSRAM (KB)
+     - Time per Frame (us)
+     - CPU Usage (%)
+   * - nsnet2 (32 ms)
+     - 1
+     - 8.4
+     - 386.5
+     - 8167
+     - 25.52
+   * - nsnet2 (32 ms)
+     - 4 (shared mask)
+     - 8.4
+     - 423.7
+     - 11412
+     - 35.66
+
+.. note::
+
+   - Test conditions: ESP32-S3 v0.1 @ 240 MHz, 32 KB instruction cache, 64 KB data cache, 64 B data-cache line. Octal PSRAM 8 MB @ 80 MHz.
+   - Memory is the heap taken by ``create()`` or ``create_mc()`` and does not include the PCM buffer. CPU usage is the average ``process()`` time divided by the 32 ms frame shift. The first 20 frames are dropped, and the following frames are averaged.
+   - On ESP32-S3, ``examples/nsnet4`` can select ``nsnet2`` only. ``nsnet3`` and ``nsnet4`` do not support this chip yet.
 
 Measured on ESP32-P4 @ 400 MHz (OCT PSRAM @ 250 MHz, flash @ 80 MHz):
 

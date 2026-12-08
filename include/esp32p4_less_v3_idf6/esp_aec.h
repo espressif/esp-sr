@@ -118,6 +118,17 @@ void aec_linear_process_f32(const aec_handle_t *handle, int16_t *indata, int16_t
  */
 int aec_nlp_process(const aec_handle_t *handle, int16_t *outdata);
 
+/**
+ * @brief Nonlinear residual-echo suppression for the first output channel only.
+ *
+ * Call immediately after aec_linear_process(). Writes one planar channel into
+ * outdata (frame_size samples). Multi-mic DRAEC/AECNET1 use this for a MISO
+ * NLP bypass channel without running NLP on every microphone.
+ *
+ * @return Number of output samples (== frame_size), or 0 when unavailable.
+ */
+int aec_nlp_process_first_channel(const aec_handle_t *handle, int16_t *outdata);
+
 /** Set the NLP level. Returns the level applied. Full-duplex modes only. */
 aec_nlp_level_t aec_set_nlp_level(const aec_handle_t *handle, aec_nlp_level_t level);
 

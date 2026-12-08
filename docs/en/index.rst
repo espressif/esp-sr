@@ -4,11 +4,11 @@ ESP-SR User Guide
 
 .. only:: html
 
-    **This document only contains the ESP-SR usage** for {IDF_TARGET_NAME}. For other chips, please select your target chip from the drop-down menu at the top left of the page.
+    **This document contains ESP-SR usage for ESP32, ESP32-S3, ESP32-P4, and ESP32-S31.**
 
 .. only:: latex
 
-    **This document contains ESP-SR usage** for {IDF_TARGET_NAME} only.
+    **This document contains ESP-SR usage for ESP32, ESP32-S3, ESP32-P4, and ESP32-S31.**
 
 .. toctree::
     :hidden:
@@ -21,6 +21,7 @@ ESP-SR User Guide
     Acoustic Echo Cancellation (AEC) <acoustic_echo_cancellation/README>
     Direction of Arrival (DOA) <direction_of_arrival/README>
     GSC Beamforming <gsc_beamforming/README>
+    FixBeam Beamforming <fixbeam_beamforming/README>
     NN Beamforming <nn_beamforming/README>
     Speech Command Word MultiNet <speech_command_recognition/README>
     Speech Synthesis (Only Supports Chinese Language) <speech_synthesis/readme>

@@ -10,7 +10,7 @@ The ESP-SR DOA (Direction of Arrival) module estimates the direction of a sound 
 
 .. note::
 
-   The embedded DOA module described in this document is supported on ESP32-P4 and ESP32-S31.
+   The embedded DOA module described in this document is supported on ESP32-P4 and ESP32-S31. For other chips, see `Related Component`_.
 
 The embedded DOA module has the following features:
 
@@ -44,6 +44,15 @@ The header file is :project_file:`include/esp32p4/esp_doa_capon_embedded.h`.
           {-0.05f, 0.0f, 0.0f},
           { 0.0f, -0.05f, 0.0f},
       };
+
+   .. note::
+
+      The calibrated microphone coordinates for
+      ``ESP32-A1_4Mic_Sub V1.0 20260812`` are
+      ``ch0=(0.0493235491, 0, 0)``,
+      ``ch1=(0.0010605989, 0.0493121449, 0)``,
+      ``ch2=(-0.0493235491, 0, 0)``, and
+      ``ch3=(-0.0010605989, -0.0493121449, 0)``, in meters.
 
 2. **Create a DOA instance**
 
@@ -167,48 +176,55 @@ Resource Consumption
 
 The following table shows typical resource usage and performance data (16 kHz sample rate):
 
-.. only:: esp32p4
+ESP32-P4
+~~~~~~~~
 
-    .. list-table::
-      :header-rows: 1
-      :widths: 20 15 15 20 20
+.. list-table::
+  :header-rows: 1
+  :widths: 20 15 15 20 20
 
-      * - Microphones
-        - Internal RAM (KB)
-        - PSRAM (KB)
-        - Time per Frame (ms)
-        - CPU Usage (%)
-      * - 4
-        - 57
-        - 149
-        - 0.65 / 8
-        - 8.1
+  * - Microphones
+    - Internal RAM (KB)
+    - PSRAM (KB)
+    - Time per Frame (ms)
+    - CPU Usage (%)
+  * - 4
+    - 57
+    - 149
+    - 0.65 / 8
+    - 8.1
 
-    .. note::
+.. note::
 
-      - Frame length is 8 ms (128 samples per channel at 16 kHz).
-      - Test setting: ESP32-P4 @ 400 MHz, HEX PSRAM @ 250 MHz, 4-mic uniform circular array (radius 5 cm).
-      - Actual resource consumption may vary slightly depending on the number of microphones, compiler optimization level, and specific configuration.
+  - Frame length is 8 ms (128 samples per channel at 16 kHz).
+  - Test setting: ESP32-P4 @ 400 MHz, HEX PSRAM @ 250 MHz, 4-mic uniform circular array (radius 5 cm).
+  - Actual resource consumption may vary slightly depending on the number of microphones, compiler optimization level, and specific configuration.
 
-.. only:: esp32s31
+ESP32-S31
+~~~~~~~~~
 
-    .. list-table::
-      :header-rows: 1
-      :widths: 20 15 15 20 20
+.. list-table::
+  :header-rows: 1
+  :widths: 20 15 15 20 20
 
-      * - Microphones
-        - Internal RAM (KB)
-        - PSRAM (KB)
-        - Time per Frame (ms)
-        - CPU Usage (%)
-      * - 4
-        - 58.9
-        - 148.3
-        - 0.82 / 8
-        - 10.3
+  * - Microphones
+    - Internal RAM (KB)
+    - PSRAM (KB)
+    - Time per Frame (ms)
+    - CPU Usage (%)
+  * - 4
+    - 58.9
+    - 148.3
+    - 0.82 / 8
+    - 10.3
 
-    .. note::
+.. note::
 
-      - Frame length is 8 ms (128 samples per channel at 16 kHz).
-      - Test setting: ESP32-S31 @ 320 MHz, OCT PSRAM @ 250 MHz, 4-mic uniform circular array (radius 5 cm).
-      - Actual resource consumption may vary slightly depending on the number of microphones, compiler optimization level, and specific configuration.
+  - Frame length is 8 ms (128 samples per channel at 16 kHz).
+  - Test setting: ESP32-S31 @ 320 MHz, OCT PSRAM @ 250 MHz, 4-mic uniform circular array (radius 5 cm).
+  - Actual resource consumption may vary slightly depending on the number of microphones, compiler optimization level, and specific configuration.
+
+Related Component
+-----------------
+
+For direction of arrival on chips other than ESP32-P4 and ESP32-S31, see `esp_apa_doa <https://components.espressif.com/components/espressif/esp_apa_doa>`__. Supported chips and microphone arrays are described in that component.

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 290" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3d5a80"/>
+    </marker>
+  </defs>
+
+  <rect x="16" y="16" width="500" height="230" rx="8" fill="#eef3f8" stroke="#d0d7e2"/>
+  <rect x="532" y="16" width="632" height="230" rx="8" fill="#f8f3ec" stroke="#e4d7c8"/>
+  <text x="28" y="36" font-size="12" font-weight="700" fill="#3d5a80">Feed task</text>
+  <text x="544" y="36" font-size="12" font-weight="700" fill="#9a3412">Fetch task</text>
+
+  <rect x="36" y="58" width="108" height="46" rx="6" fill="#e7f0e8" stroke="#2d6a4f" stroke-width="1.5"/>
+  <text x="90" y="86" font-size="13" text-anchor="middle" fill="#1a1a1a">Input</text>
+
+  <rect x="196" y="58" width="108" height="46" rx="6" fill="#f4f7fb" stroke="#3d5a80" stroke-width="1.5"/>
+  <text x="250" y="86" font-size="13" text-anchor="middle" fill="#1a1a1a">AEC</text>
+
+  <rect x="360" y="58" width="108" height="46" rx="6" fill="#ffffff" stroke="#3d5a80" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="414" y="78" font-size="13" text-anchor="middle" fill="#1a1a1a">BSS</text>
+  <text x="414" y="94" font-size="10" text-anchor="middle" fill="#666">2-4 mics</text>
+
+  <rect x="620" y="58" width="108" height="46" rx="6" fill="#f4f7fb" stroke="#3d5a80" stroke-width="1.5"/>
+  <text x="674" y="86" font-size="13" text-anchor="middle" fill="#1a1a1a">WakeNet</text>
+
+  <rect x="620" y="166" width="108" height="46" rx="6" fill="#f4f7fb" stroke="#3d5a80" stroke-width="1.5"/>
+  <text x="674" y="194" font-size="13" text-anchor="middle" fill="#1a1a1a">NS / AGC</text>
+
+  <rect x="820" y="166" width="108" height="46" rx="6" fill="#f4f7fb" stroke="#3d5a80" stroke-width="1.5"/>
+  <text x="874" y="194" font-size="13" text-anchor="middle" fill="#1a1a1a">VAD</text>
+
+  <rect x="1000" y="166" width="128" height="46" rx="6" fill="#e7f0e8" stroke="#2d6a4f" stroke-width="1.5"/>
+  <text x="1064" y="194" font-size="13" text-anchor="middle" fill="#1a1a1a">1-ch output</text>
+
+  <line x1="144" y1="81" x2="192" y2="81" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="168" y="74" font-size="11" text-anchor="middle" fill="#3d5a80">multi</text>
+
+  <line x1="304" y1="81" x2="356" y2="81" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="330" y="74" font-size="11" text-anchor="middle" fill="#3d5a80">multi</text>
+
+  <line x1="468" y1="81" x2="616" y2="81" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="542" y="74" font-size="11" text-anchor="middle" fill="#3d5a80">multi</text>
+
+  <path d="M 250 104 L 250 189 L 616 189" fill="none" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="420" y="182" font-size="11" text-anchor="middle" fill="#3d5a80">single (ch 0)</text>
+
+  <line x1="728" y1="189" x2="816" y2="189" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="772" y="182" font-size="11" text-anchor="middle" fill="#3d5a80">single</text>
+
+  <line x1="928" y1="189" x2="996" y2="189" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="962" y="182" font-size="11" text-anchor="middle" fill="#3d5a80">single</text>
+
+  <text x="674" y="122" font-size="11" text-anchor="middle" fill="#666">wake state only</text>
+  <text x="20" y="272" font-size="12" fill="#444">Dashed BSS runs only for 2-4 microphones. WakeNet reports detection state and does not replace the audio path.</text>
+</svg>

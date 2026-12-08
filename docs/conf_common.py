@@ -6,7 +6,20 @@ from prepare_published_paths import prepare_published_paths
 prepare_published_paths()
 
 languages = ['en', 'zh_CN']
-idf_targets = ['esp32', 'esp32s3', 'esp32p4', 'esp32s31']
+# One manual covers every chip. An empty list hides the target dropdown;
+# chip-specific tables are headings in the page, not separate builds.
+idf_targets = []
+
+
+def _combined_docs_titles(app, config):
+    """Page title when build-docs is run without -t (target name 'generic')."""
+    titles = dict(config.idf_target_title_dict or {})
+    for key in (None, "", "generic"):
+        titles[key] = "ESP-SR"
+    config.idf_target_title_dict = titles
+
+
+user_setup_callback = _combined_docs_titles
 
 extensions += ['sphinx_copybutton',
                'sphinxcontrib.wavedrom',

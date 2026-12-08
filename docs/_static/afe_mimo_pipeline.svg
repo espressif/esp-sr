@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 230" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3d5a80"/>
+    </marker>
+  </defs>
+
+  <rect x="16" y="16" width="430" height="160" rx="8" fill="#eef3f8" stroke="#d0d7e2"/>
+  <rect x="462" y="16" width="702" height="160" rx="8" fill="#f8f3ec" stroke="#e4d7c8"/>
+  <text x="28" y="36" font-size="12" font-weight="700" fill="#3d5a80">Feed task</text>
+  <text x="474" y="36" font-size="12" font-weight="700" fill="#9a3412">Fetch task</text>
+
+  <rect x="28" y="72" width="100" height="46" rx="6" fill="#e7f0e8" stroke="#2d6a4f" stroke-width="1.5"/>
+  <text x="78" y="100" font-size="13" text-anchor="middle" fill="#1a1a1a">Input</text>
+
+  <rect x="168" y="72" width="100" height="46" rx="6" fill="#f4f7fb" stroke="#3d5a80" stroke-width="1.5"/>
+  <text x="218" y="100" font-size="13" text-anchor="middle" fill="#1a1a1a">AEC</text>
+
+  <rect x="308" y="72" width="100" height="46" rx="6" fill="#f4f7fb" stroke="#3d5a80" stroke-width="1.5"/>
+  <text x="358" y="100" font-size="13" text-anchor="middle" fill="#1a1a1a">BSS</text>
+
+  <rect x="490" y="72" width="100" height="46" rx="6" fill="#f4f7fb" stroke="#3d5a80" stroke-width="1.5"/>
+  <text x="540" y="100" font-size="13" text-anchor="middle" fill="#1a1a1a">WakeNet</text>
+
+  <rect x="640" y="72" width="110" height="46" rx="6" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/>
+  <text x="695" y="92" font-size="13" text-anchor="middle" fill="#1a1a1a">VADnet</text>
+  <text x="695" y="108" font-size="10" text-anchor="middle" fill="#9a3412">select</text>
+
+  <rect x="800" y="72" width="100" height="46" rx="6" fill="#f4f7fb" stroke="#3d5a80" stroke-width="1.5"/>
+  <text x="850" y="100" font-size="13" text-anchor="middle" fill="#1a1a1a">Sum</text>
+
+  <rect x="950" y="72" width="80" height="46" rx="6" fill="#f4f7fb" stroke="#3d5a80" stroke-width="1.5"/>
+  <text x="990" y="100" font-size="13" text-anchor="middle" fill="#1a1a1a">NS</text>
+
+  <rect x="1068" y="72" width="90" height="46" rx="6" fill="#e7f0e8" stroke="#2d6a4f" stroke-width="1.5"/>
+  <text x="1113" y="100" font-size="12" text-anchor="middle" fill="#1a1a1a">1-ch out</text>
+
+  <line x1="128" y1="95" x2="164" y2="95" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="146" y="86" font-size="10" text-anchor="middle" fill="#3d5a80">multi</text>
+
+  <line x1="268" y1="95" x2="304" y2="95" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="286" y="86" font-size="10" text-anchor="middle" fill="#3d5a80">multi</text>
+
+  <line x1="408" y1="95" x2="486" y2="95" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="447" y="86" font-size="10" text-anchor="middle" fill="#3d5a80">multi</text>
+
+  <line x1="590" y1="95" x2="636" y2="95" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="613" y="86" font-size="10" text-anchor="middle" fill="#3d5a80">multi</text>
+
+  <line x1="750" y1="95" x2="796" y2="95" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="773" y="86" font-size="10" text-anchor="middle" fill="#3d5a80">multi</text>
+
+  <line x1="900" y1="95" x2="946" y2="95" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="923" y="86" font-size="10" text-anchor="middle" fill="#3d5a80">single</text>
+
+  <line x1="1030" y1="95" x2="1064" y2="95" stroke="#3d5a80" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="1047" y="86" font-size="10" text-anchor="middle" fill="#3d5a80">single</text>
+
+  <text x="20" y="210" font-size="12" fill="#444">VADnet selects channels, Sum adds them, then NS and the output are single-channel.</text>
+</svg>

@@ -6,19 +6,21 @@ Command Word
 MultiNet Command Word Recognition Model
 ---------------------------------------
 
-MultiNet is a lightweight model designed to recognize multiple speech command words offline based on {IDF_TARGET_NAME}. Currently, up to 200 speech commands, including customized commands, are supported.
+MultiNet is a lightweight model designed to recognize multiple speech command words offline on ESP32, ESP32-S3, ESP32-P4, and ESP32-S31. Currently, up to 300 speech commands, including customized commands, are supported.
 
 .. list::
 
-    :esp32s3: - Support Chinese and English speech commands recognition
-    :esp32: - Support Chinese speech commands recognition
+    - ESP32-S3: Support Chinese and English speech commands recognition
+    - ESP32-P4: Support Chinese and English speech commands recognition
+    - ESP32-S31: Support Chinese and English speech commands recognition
+    - ESP32: Support Chinese speech commands recognition
     - Support user-defined commands
     - Support adding / deleting / modifying commands during operation
-    - Up to 200 commands are supported
+    - Up to 300 commands are supported
     - It supports single recognition and continuous recognition
     - Lightweight and low resource consumption
     - Low delay, within 500ms
-    :esp32s3: - Support online Chinese and English model switching (esp32s3 only)
+    - ESP32-S3: Support online Chinese and English model switching
     - The model is partitioned separately to support users to apply OTA
 
 The MultiNet input is the audio processed by the audio-front-end algorithm (AFE), with the format of 16 KHz, 16 bit and mono. By recognizing the audio signals, speech commands can be recognized.
