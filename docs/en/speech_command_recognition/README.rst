@@ -6,26 +6,26 @@ Command Word
 MultiNet Command Word Recognition Model
 ---------------------------------------
 
-MultiNet is a lightweight model designed to recognize multiple speech command words offline based on {IDF_TARGET_NAME}. Currently, up to 300 speech commands, including customized commands, are supported.
+MultiNet is a lightweight model designed to recognize multiple speech command words offline on ESP32, ESP32-S3, ESP32-P4, and ESP32-S31. Currently, up to 300 speech commands, including customized commands, are supported.
 
 .. list::
 
-    :esp32s3: - Support Chinese and English speech commands recognition
-    :esp32p4: - Support Chinese and English speech commands recognition
-    :esp32s31: - Support Chinese and English speech commands recognition
-    :esp32: - Support Chinese speech commands recognition
+    - ESP32-S3: Support Chinese and English speech commands recognition
+    - ESP32-P4: Support Chinese and English speech commands recognition
+    - ESP32-S31: Support Chinese and English speech commands recognition
+    - ESP32: Support Chinese speech commands recognition
     - Support user-defined commands
     - Support adding / deleting / modifying commands during operation
     - Up to 300 commands are supported
     - It supports single recognition and continuous recognition
     - Lightweight and low resource consumption
     - Low delay, within 500ms
-    :esp32s3: - Support online Chinese and English model switching (esp32s3 only)
+    - ESP32-S3: Support online Chinese and English model switching
     - The model is partitioned separately to support users to apply OTA
 
 The MultiNet input is the audio processed by the audio-front-end algorithm (AFE), with the format of 16 KHz, 16 bit and mono. By recognizing the audio signals, speech commands can be recognized.
 
-Please refer to :doc:`Models Benchmark  <../benchmark/README>` to check models supported by Espressif SoCs.
+Models supported on each chip are listed in :ref:`multinet-resource`.
 
 For details on flash models, see Section :doc:`Flashing Models <../flash_model/README>` .
 
@@ -313,7 +313,133 @@ Single recognition mode and Continuous recognition mode:
 * Single recognition mode: exit the speech recognition when the return status is ``ESP_MN_STATE_DETECTED``
 * Continuous recognition mode: exit the speech recognition when the return status is ``ESP_MN_STATE_TIMEOUT``
 
+.. _multinet-resource:
+
 Resource Occupancy
 ------------------
 
-For the resource occupancy for this model, see :doc:`Resource Occupancy <../benchmark/README>`.
+Memory is the heap used while the model is running. The average time is the processing time of one frame.
+
+ESP32
+~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 16 14 22 14
+
+   * - Model
+     - Internal RAM
+     - PSRAM
+     - Average time per frame
+     - Frame length
+   * - MultiNet 2
+     - 13.3 KB
+     - 9 KB
+     - 38 ms
+     - 30 ms
+
+ESP32-S3
+~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 16 14 22 14
+
+   * - Model
+     - Internal RAM
+     - PSRAM
+     - Average time per frame
+     - Frame length
+   * - MultiNet 4
+     - 16.8 KB
+     - 1866 KB
+     - 18 ms
+     - 32 ms
+   * - MultiNet 4 Q8
+     - 10.5 KB
+     - 1009 KB
+     - 11 ms
+     - 32 ms
+   * - MultiNet 5 Q8
+     - 16 KB
+     - 2310 KB
+     - 12 ms
+     - 32 ms
+   * - MultiNet 6
+     - 32 KB
+     - 4100 KB
+     - 12 ms
+     - 32 ms
+   * - MultiNet 7
+     - 18 KB
+     - 2920 KB
+     - 11 ms
+     - 32 ms
+
+ESP32-P4
+~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 16 14 22 14
+
+   * - Model
+     - Internal RAM
+     - PSRAM
+     - Average time per frame
+     - Frame length
+   * - MultiNet 7
+     - 18 KB
+     - 2920 KB
+     - 8 ms
+     - 32 ms
+
+Word Error Rate
+---------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 24 24
+
+   * - Model
+     - librispeech test-clean
+     - librispeech test-other
+   * - MultiNet5-en
+     - 16.5%
+     - 41.4%
+   * - MultiNet6-en
+     - 9.0%
+     - 21.3%
+   * - MultiNet7-en
+     - 8.5%
+     - 21.3%
+
+Speech Commands
+---------------
+
+Distance is 3 m. Noise SNR is 5 to 10 dB.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 12 12 16 14
+
+   * - Model
+     - Distance
+     - Quiet
+     - Stationary noise
+     - Speech noise
+   * - MultiNet 5_en
+     - 3 m
+     - 95.4%
+     - 85.9%
+     - 82.7%
+   * - MultiNet 6_en
+     - 3 m
+     - 96.8%
+     - 87.9%
+     - 85.5%
+   * - MultiNet 7_en
+     - 3 m
+     - 97.2%
+     - 92.3%
+     - 90.6%

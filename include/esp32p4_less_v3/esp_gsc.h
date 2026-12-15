@@ -17,7 +17,7 @@
 
 #include <stdint.h>
 
-#include "gsc_core_types.h"
+#include "esp_mic_layout.h"
 
 /* Memory placement:
  * - On ESP32-P4 the GSC core's internal buffers are allocated in PSRAM by

@@ -23,8 +23,8 @@ Hardware
 
 .. list::
 
-   :esp32s3: - an audio development board. Recommendation: ESP32-S3-Korvo-1 or ESP32-S3-Korvo-2
-   :esp32: - an audio development board. Recommendation: ESP32-Korvo
+   - ESP32-S3: an audio development board. Recommendation: ESP32-S3-Korvo-1 or ESP32-S3-Korvo-2
+   - ESP32: an audio development board. Recommendation: ESP32-Korvo
    - USB 2.0 cable (USB A / micro USB B)
    - PC (Linux)
 

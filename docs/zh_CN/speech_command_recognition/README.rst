@@ -6,26 +6,26 @@
 MultiNet 命令词识别模型
 ----------------------------
 
-MultiNet 是为了在 {IDF_TARGET_NAME} 系列上离线实现多命令词识别而设计的轻量化模型，目前支持 300 个以内的自定义命令词识别。
+MultiNet 是为了在 ESP32、ESP32-S3、ESP32-P4 和 ESP32-S31 上离线实现多命令词识别而设计的轻量化模型，目前支持 300 个以内的自定义命令词识别。
 
 .. list::
 
-    :esp32s3: - 支持中文和英文命令词识别
-    :esp32p4: - 支持中文和英文命令词识别
-    :esp32s31: - 支持中文和英文命令词识别
-    :esp32: - 支持中文命令词识别
+    - ESP32-S3：支持中文和英文命令词识别
+    - ESP32-P4：支持中文和英文命令词识别
+    - ESP32-S31：支持中文和英文命令词识别
+    - ESP32：支持中文命令词识别
     - 支持用户自定义命令词
     - 支持运行过程中 增加/删除/修改 命令词语
     - 最多支持 300 个命令词
     - 支持单次识别和连续识别两种模式
     - 轻量化，低资源消耗
     - 低延时，延时 500 ms内
-    :esp32s3: - 支持在线中英文模型切换
+    - ESP32-S3：支持在线中英文模型切换
     - 模型单独分区，支持用户应用 OTA
 
 MultiNet 输入为经过前端语音算法（AFE）处理过的音频（格式为 16 KHz，16 bit，单声道）。通过对音频进行识别，则可以对应到相应的汉字或单词。
 
-请参考 :doc:`Models Benchmark  <../benchmark/README>` 去查看当前不同芯片支持的模型。
+当前不同芯片支持的模型见下文 :ref:`multinet-resource`。
 
 用户选择不同的模型的方法请参考 :doc:`模型加载 <../flash_model/README>` 。
 
@@ -300,7 +300,133 @@ MultiNet 识别结果
 当命令词识别返回状态为 ``ESP_MN_STATE_TIMEOUT`` 时退出命令词识别，则为连续识别模式；
 
 
+.. _multinet-resource:
+
 资源消耗
 --------
 
-有关本模型的资源消耗情况，请见 :doc:`资源消耗 <../benchmark/README>`。
+内存是模型运行时占用的堆。平均耗时是每帧处理时间。
+
+ESP32
+~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 16 14 20 14
+
+   * - 模型
+     - 内部 RAM
+     - PSRAM
+     - 每帧平均耗时
+     - 帧长
+   * - MultiNet 2
+     - 13.3 KB
+     - 9 KB
+     - 38 ms
+     - 30 ms
+
+ESP32-S3
+~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 16 14 20 14
+
+   * - 模型
+     - 内部 RAM
+     - PSRAM
+     - 每帧平均耗时
+     - 帧长
+   * - MultiNet 4
+     - 16.8 KB
+     - 1866 KB
+     - 18 ms
+     - 32 ms
+   * - MultiNet 4 Q8
+     - 10.5 KB
+     - 1009 KB
+     - 11 ms
+     - 32 ms
+   * - MultiNet 5 Q8
+     - 16 KB
+     - 2310 KB
+     - 12 ms
+     - 32 ms
+   * - MultiNet 6
+     - 32 KB
+     - 4100 KB
+     - 12 ms
+     - 32 ms
+   * - MultiNet 7
+     - 18 KB
+     - 2920 KB
+     - 11 ms
+     - 32 ms
+
+ESP32-P4
+~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 16 14 20 14
+
+   * - 模型
+     - 内部 RAM
+     - PSRAM
+     - 每帧平均耗时
+     - 帧长
+   * - MultiNet 7
+     - 18 KB
+     - 2920 KB
+     - 8 ms
+     - 32 ms
+
+词错误率
+--------
+
+中文使用没有声调的拼音单元计算 WER。数据集为 aishell test。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 20
+
+   * - 模型
+     - aishell test
+   * - MultiNet 5_cn
+     - 9.5%
+   * - MultiNet 6_cn
+     - 5.2%
+
+空调控制场景
+------------
+
+距离为 3 m。噪声信噪比为 5 到 10 dB。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 12 14 16 16
+
+   * - 模型
+     - 距离
+     - 安静
+     - 稳态噪声
+     - 语音噪声
+   * - MultiNet 5_cn
+     - 3 m
+     - 88.9%
+     - 66.1%
+     - 67.5%
+   * - MultiNet 6_cn
+     - 3 m
+     - 98.8%
+     - 88.3%
+     - 88.0%
+   * - MultiNet 6_cn_ac
+     - 3 m
+     - 97.1%
+     - 95.1%
+     - 96.8%
+
+.. note::
+
+   MultiNet6_cn_ac 在空调场景数据集上做了进一步微调，所以在空调控制场景的识别率更高。

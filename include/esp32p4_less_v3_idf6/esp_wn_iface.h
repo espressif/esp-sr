@@ -29,6 +29,10 @@ typedef enum {
     DET_MODE_2CH_95 = 3,   // Aggressive, Load from psram, 2 channels
     DET_MODE_3CH_90 = 4,   // Normal, Load from flash, 3 channels, just for wakenet10
     DET_MODE_3CH_95 = 5,   // Aggressive, Load from psram, 3 channels
+    DET_MODE_4CH_90 = 6,   // Normal, Load from flash, 4 channels, just for wakenet10
+    DET_MODE_4CH_95 = 7,   // Aggressive, Load from psram, 4 channels
+    DET_MODE_5CH_90 = 8,   // Normal, Load from flash, 5 channels, just for wakenet10
+    DET_MODE_5CH_95 = 9,   // Aggressive, Load from psram, 5 channels
 } det_mode_t;
 
 typedef struct {
@@ -164,6 +168,19 @@ typedef float (*esp_wn_iface_op_get_vol_gain_t)(model_iface_data_t *model, float
 typedef int (*esp_wn_iface_op_get_triggered_channel_t)(model_iface_data_t *model);
 
 /**
+ * @brief Get the current wake state for one input channel.
+ *
+ * Similar to VADNet get_channel_state(). Multiple channels may report
+ * WAKENET_DETECTED in the same window; after channel verification the winning
+ * channel reports WAKENET_CHANNEL_VERIFIED.
+ *
+ * @param model   The model object to query
+ * @param channel Channel index, starting from zero
+ * @return WAKENET_NO_DETECT, WAKENET_DETECTED, or WAKENET_CHANNEL_VERIFIED
+ */
+typedef wakenet_state_t (*esp_wn_iface_op_get_channel_state_t)(model_iface_data_t *model, int channel);
+
+/**
  * @brief Clean all states of model
  *
  * @param model The model object to query
@@ -218,6 +235,7 @@ typedef struct {
     esp_wn_iface_op_get_mfcc_data_t get_mfcc_data;
     esp_wn_iface_op_clean_t clean;
     esp_wn_iface_op_destroy_t destroy;
+    esp_wn_iface_op_get_channel_state_t get_channel_state; // optional; NULL on older models
 } esp_wn_iface_t;
 
 #ifdef __cplusplus

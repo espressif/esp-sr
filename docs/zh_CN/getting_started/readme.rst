@@ -23,8 +23,8 @@ ESP-SR 支持以下模块：
 
 .. list::
 
-   :esp32s3: - 一款音频开发版，推荐使用 ESP32-S3-Korvo-1 或者 ESP32-S3-Korvo-２
-   :esp32: - 一款音频开发版，推荐使用 ESP32-Korvo
+   - ESP32-S3：一款音频开发版，推荐使用 ESP32-S3-Korvo-1 或者 ESP32-S3-Korvo-２
+   - ESP32：一款音频开发版，推荐使用 ESP32-Korvo
    - USB 2.0 数据线（标准 A 型转 Micro-B 型）
    - 电脑（Linux）
 

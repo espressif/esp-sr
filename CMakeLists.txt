@@ -36,6 +36,20 @@ if(("${IDF_TARGET}" STREQUAL "esp32s3") OR ("${IDF_TARGET}" STREQUAL "esp32p4") 
         "src/esp_process_sdkconfig.c"
         )
 
+    set(aecnet_lib_path "${CMAKE_CURRENT_SOURCE_DIR}/lib/${TARGET_LIB_PATH}/libaecnet.a")
+    set(has_sr_engines FALSE)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/sr_engines.cmake")
+        set(has_sr_engines TRUE)
+        list(APPEND srcs
+            "src/esp_wn_models.c"
+            "src/esp_nsn_models.c"
+            "src/esp_vadn_models.c"
+            )
+        if(EXISTS "${aecnet_lib_path}")
+            list(APPEND srcs "src/esp_aec_models.c")
+        endif()
+    endif()
+
     set(requires
         spiffs
         cjson
@@ -48,19 +62,36 @@ if(("${IDF_TARGET}" STREQUAL "esp32s3") OR ("${IDF_TARGET}" STREQUAL "esp32p4") 
     idf_component_register(SRCS ${srcs}
                         INCLUDE_DIRS ${include_dirs}
                         REQUIRES ${requires}
-                        PRIV_REQUIRES spi_flash)
+                        PRIV_REQUIRES spi_flash esp_timer)
 
-    # Register the op/kernel subset in tool/esp-sr-req.yml so esp-dl compiles
-    # only those symbols. Always on; unused kernels are not linked.
+    set(wn_engines "")
+    set(aec_engines "")
+    if(has_sr_engines)
+        include("${CMAKE_CURRENT_SOURCE_DIR}/src/sr_engines.cmake")
+        esp_sr_wakenet_link_engines("src/esp_wn_models.c" wn_engines)
+        esp_sr_nsnet_link_engines("src/esp_nsn_models.c" ns_engines)
+        esp_sr_vadnet_link_engines("src/esp_vadn_models.c")
+        if(EXISTS "${aecnet_lib_path}")
+            esp_sr_aec_link_engines("src/esp_aec_models.c" aec_engines)
+        endif()
+    endif()
+
+    # Register the op/kernel subset for esp-dl compile-time stripping
+    # (effective when CONFIG_ESPDL_COMPILE_STRIP=y).
     idf_build_get_property(build_components BUILD_COMPONENTS)
     if("espressif__esp-dl" IN_LIST build_components)
         idf_component_get_property(espdl_dir espressif__esp-dl COMPONENT_DIR)
     elseif("esp-dl" IN_LIST build_components)
         idf_component_get_property(espdl_dir esp-dl COMPONENT_DIR)
     endif()
-    if(espdl_dir)
-        include(${espdl_dir}/cmake/compile_register.cmake)
-        esp_dl_compile_add_yml(${COMPONENT_DIR}/tool/esp-sr-req.yml)
+    if(espdl_dir AND EXISTS "${espdl_dir}/cmake/strip.cmake")
+        include(${espdl_dir}/cmake/strip.cmake)
+        if(NOT has_sr_engines OR "WN10" IN_LIST wn_engines)
+            esp_dl_strip_add(${COMPONENT_DIR}/tool/esp-sr-req.yml)
+        endif()
+        if("AECNET1" IN_LIST aec_engines AND EXISTS "${COMPONENT_DIR}/tool/aecnet1-req.yml")
+            esp_dl_strip_add(${COMPONENT_DIR}/tool/aecnet1-req.yml)
+        endif()
     endif()
 
     target_link_libraries(${COMPONENT_TARGET} "-L \"${CMAKE_CURRENT_SOURCE_DIR}/lib/${TARGET_LIB_PATH}\"")
@@ -81,18 +112,10 @@ if(("${IDF_TARGET}" STREQUAL "esp32s3") OR ("${IDF_TARGET}" STREQUAL "esp32p4") 
     idf_component_get_property(dl_fft_lib espressif__dl_fft COMPONENT_LIB)
     idf_component_get_property(cjson_lib espressif__cjson COMPONENT_LIB)
 
-    set(sr_libs 
-        $<TARGET_FILE:${dl_fft_lib}>
-        $<TARGET_FILE:${cjson_lib}>
-        dl_lib
-        c_speech_features
+    set(sr_libs
         esp_audio_front_end
-        esp_audio_processor
         esp_tts_chinese
         voice_set_xiaole
-        fst
-        flite_g2p
-        hufzip
         multinet
         nsnet
         vadnet
@@ -104,8 +127,7 @@ if(("${IDF_TARGET}" STREQUAL "esp32s3") OR ("${IDF_TARGET}" STREQUAL "esp32p4") 
     endif()
 
     # libnsnet3.a only exists on targets whose libnsnet.a references esp_nsnet3
-    # (esp32s3 / esp32p4* / esp32s31). All sr_libs are linked inside
-    # --start-group/--end-group, so archive order does not matter.
+    # (esp32s3 / esp32p4* / esp32s31).
     set(nsnet3_lib_path "${CMAKE_CURRENT_SOURCE_DIR}/lib/${TARGET_LIB_PATH}/libnsnet3.a")
     if(EXISTS "${nsnet3_lib_path}")
         add_prebuilt_library(nsnet3 "${nsnet3_lib_path}" PRIV_REQUIRES ${COMPONENT_NAME})
@@ -120,6 +142,13 @@ if(("${IDF_TARGET}" STREQUAL "esp32s3") OR ("${IDF_TARGET}" STREQUAL "esp32p4") 
         list(APPEND sr_libs nsnet4)
     endif()
 
+    # libaecnet.a holds AEC backends (SR_AEC, VCAEC, DR_AEC, AECNET1),
+    # selected via src/esp_aec_models.c and src/sr_engines.cmake.
+    if(EXISTS "${aecnet_lib_path}")
+        add_prebuilt_library(aecnet "${aecnet_lib_path}" PRIV_REQUIRES ${COMPONENT_NAME})
+        list(APPEND sr_libs aecnet)
+    endif()
+
     # libnn_beamforming_v2.a (GTCRN-MVDR pipeline) ships with the same targets
     # as nsnet4 (esp32p4* / esp32s31).
     set(nn_beamforming_v2_lib_path "${CMAKE_CURRENT_SOURCE_DIR}/lib/${TARGET_LIB_PATH}/libnn_beamforming_v2.a")
@@ -128,9 +157,24 @@ if(("${IDF_TARGET}" STREQUAL "esp32s3") OR ("${IDF_TARGET}" STREQUAL "esp32p4") 
         list(APPEND sr_libs nn_beamforming_v2)
     endif()
 
-    target_link_libraries(${COMPONENT_TARGET} "-Wl,--start-group"
-        ${sr_libs}
-        "-Wl,--end-group")
+    # Base libraries placed after high-level engines so cross-archive references
+    # (e.g. aecnet -> esp_audio_processor / dl_lib) resolve cleanly in link order.
+    list(APPEND sr_libs
+        esp_audio_processor
+        c_speech_features
+        fst
+        flite_g2p
+        hufzip
+        dl_lib
+        $<TARGET_FILE:${dl_fft_lib}>
+        $<TARGET_FILE:${cjson_lib}>)
+
+    # Prebuilt archives and libesp-sr.a form multi-hop static-library cycles
+    # (e.g. afe -> esp_wn_models -> wakenet -> esp_sr_debug). Increase
+    # LINK_INTERFACE_MULTIPLICITY (default 2) so CMake repeats the strongly
+    # connected component enough times to resolve all cross-archive symbols.
+    set_target_properties(${COMPONENT_TARGET} PROPERTIES LINK_INTERFACE_MULTIPLICITY 4)
+    target_link_libraries(${COMPONENT_TARGET} ${sr_libs})
 
 
 endif()

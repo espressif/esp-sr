@@ -5,27 +5,27 @@ ESP-SR 用户指南
 
 .. only:: html
 
-    **本文档仅包含针对 {IDF_TARGET_NAME} 芯片的 ESP-SR 使用**。如需了解其他芯片，请在页面左上方的下拉菜单中选择您的目标芯片。
+    **本文档包含 ESP32、ESP32-S3、ESP32-P4 和 ESP32-S31 的 ESP-SR 使用说明。**
 
 .. only:: latex
 
-    **本文档仅包含针对 {IDF_TARGET_NAME} 芯片的 ESP-SR 使用**。
+    **本文档包含 ESP32、ESP32-S3、ESP32-P4 和 ESP32-S31 的 ESP-SR 使用说明。**
 
 .. toctree::
     :hidden:
 
     入门指南 <getting_started/readme>
-    AFE 声学前端算法 <audio_front_end/index>
+    声学前端 (AFE) <audio_front_end/index>
     声学回声消除 (AEC) <acoustic_echo_cancellation/README>
     声源定向 (DOA) <direction_of_arrival/README>
-    GSC 波束形成 <gsc_beamforming/README>
-    深度学习波束形成 <nn_beamforming/README>
-    语音唤醒 WakeNet <wake_word_engine/index>
-    VAD vadnet <vadnet/README>
-    噪声抑制 NSNet <nsnet/README>
-    语音指令 MultiNet <speech_command_recognition/README>
-    语音合成（仅支持中文）<speech_synthesis/readme>
+    广义旁瓣抵消 (GSC) <gsc_beamforming/README>
+    固定波束形成 (FixBeam) <fixbeam_beamforming/README>
+    深度学习波束形成 (NN Beamforming) <nn_beamforming/README>
+    语音唤醒 (WakeNet) <wake_word_engine/index>
+    语音活动检测 (VADNet) <vadnet/README>
+    噪声抑制 (NSNet) <nsnet/README>
+    命令词识别 (MultiNet) <speech_command_recognition/README>
+    语音合成 (TTS) <speech_synthesis/readme>
     模型选择和加载 <flash_model/README>
-    性能测试结果 <benchmark/README>
-    性能测试方法 <test_report/README>
+    测试方法与测试报告 <test_report/README>
     术语表 <glossary/glossary>
