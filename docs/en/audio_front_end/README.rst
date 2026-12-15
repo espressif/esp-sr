@@ -6,216 +6,823 @@ Audio Front-end Framework
 Overview
 --------
 
-This guide provides an overview of how to use the Audio Front End (AFE) framework and explains the definition of the input format. 
-The AFE framework is designed to process audio data for applications such as speech recognition and voice communication. 
-It includes various algorithms like Acoustic Echo Cancellation (AEC), Noise Suppression (NS), Voice Activity Detection (VAD), and Wake Word Detection (WakeNet).
+The Audio Front End (AFE) processes multi-channel microphone signals and a playback reference for wake-word detection, speech recognition, and voice communication.
 
-.. list-table::
-    :widths: 25 75
-    :header-rows: 1
+Choose the algorithm path with ``afe_type``. Recommended types:
 
-    * - Name
-      - Description
-    * - AEC (Acoustic Echo Cancellation)
-      - Supports maximum two-mic processing, which can effectively remove the echo in the mic input signal, and help with further speech recognition.
-    * - NS (Noise Suppression)
-      - Supports single-channel processing and can suppress the non-human noise in single-channel audio, especially for stationary noise.
-    * - BSS (Blind Source Separation)
-      - Supports dual-channel processing, which can well separate the target sound source from the rest of the interference sound, so as to extract the useful audio signal and ensure the quality of the subsequent speech.
-    * - MISO (Multi Input Single Output)
-      - Supports dual channel input and single channel output. It is used to select a channel of audio output with high signal-to-noise ratio when there is no WakeNet enable in the dual mic scene.
-    * - VAD (Voice Activity Detection)
-      - Supports real-time output of the voice activity state of the current frame.
-    * - AGC (Automatic Gain Control)
-      - Dynamically adjusts the amplitude of the output audio, and amplifies the output amplitude when a weak signal is input; When the input signal reaches a certain strength, the output amplitude will be compressed.
-    * - WakeNet
-      - A wake word engine built upon neural network, and is specially designed for low-power embedded MCUs.
-
-Usage Scenarios
----------------
-
-This section introduces two typical usage scenarios of Espressif AFE framework.
-
-Speech Recognition
-^^^^^^^^^^^^^^^^^^
-
-.. figure:: ../../_static/AFE_SR_overview.png
-    :alt: overview
-
-Voice Communication
-^^^^^^^^^^^^^^^^^^^
-
-.. figure:: ../../_static/AFE_VOIP_overview.png
-    :alt: overview
-
-
-Input Format Definition
-----------------------------
-
-The ``input_format`` parameter specifies the arrangement of audio channels in the input data. Each character in the string represents a channel type:
-
-+-----------+---------------------+
-| Character | Description         |
-+===========+=====================+
-| ``M``     | Microphone channel  |
-+-----------+---------------------+
-| ``R``     | Playback reference  |
-|           | channel             |
-+-----------+---------------------+
-| ``N``     | Unused or unknown   |
-|           | channel             |
-+-----------+---------------------+
-
-**Example:**
-``"MMNR"`` Indicates four channels inorder : microphone channel, microphone channel, unused channel, and playback reference channel.
+- ``AFE_TYPE_FD``: near-field full duplex (one or more microphones, single-channel output)
+- ``AFE_TYPE_FAR_FIELD``: multi-microphone far field (MISO, single-channel output)
+- ``AFE_TYPE_MIMO``: multi-microphone MIMO (optional single-channel mix, plus multi-channel separated sources)
 
 .. note::
 
-   The input data must be arranged in **channel-interleaved format**.
+   ``AFE_TYPE_SR``, ``AFE_TYPE_VC``, and ``AFE_TYPE_VC_8K`` still work in this release, but they will be removed in V3.1.
+   Selecting them prints a warning. Migrate to ``AFE_TYPE_FD``.
 
-AFE API Usage
--------------
 
-Based on the ``menuconfig`` -> ``ESP Speech Recognition``, select the required AFE (Analog Front End) models, such as the WakeNet model, VAD (Voice Activity Detection) model, NS (Noise Suppression) model, etc., and then call the AFE framework in the code using the following steps.
+AFE Types and Algorithm Pipelines
+---------------------------------
 
-For reference, you can check the code in :project_file:`test_apps/esp-sr-afe/main/test_afe.cpp` or `esp-skainet/examples <https://github.com/espressif/esp-skainet/tree/master/examples>`__.
+Each ``afe_type`` selects one fixed algorithm pipeline. The table is the choice. The sections below give the module order for each type.
 
-Step 1: Initialize AFE Configuration
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. list-table::
+   :widths: 22 14 18 28 18
+   :header-rows: 1
 
-Get the default configuration using ``afe_config_init()`` and customize parameters as needed:
+   * - ``afe_type``
+     - Microphones
+     - Implementation
+     - Output
+     - Status
+   * - ``AFE_TYPE_FD``
+     - 1-4
+     - 1-mic or MISO
+     - ``result->data``, 1 channel
+     - Recommended (near-field full duplex)
+   * - ``AFE_TYPE_FAR_FIELD``
+     - 2-4
+     - MISO
+     - ``result->data``, 1 channel
+     - Recommended (far field)
+   * - ``AFE_TYPE_MIMO``
+     - 2-4
+     - MIMO
+     - ``result->data`` mixed to 1 channel; ``channels[]`` / ``raw_data`` multi-channel
+     - Available
+   * - ``AFE_TYPE_SR`` / ``VC`` / ``VC_8K``
+     - —
+     - Legacy defaults
+     - —
+     - Removed in V3.1
 
-.. code-block:: c
 
-    srmodel_list_t *models = esp_srmodel_init("model");
-    afe_config_t *afe_config = afe_config_init("MMNR", models, AFE_TYPE_SR, AFE_MODE_HIGH_PERF);
+Building Blocks
+^^^^^^^^^^^^^^^
 
-- ``input_format``: Define the channel arrangement (e.g., ``MMNR``).
-- ``models``: List of models (e.g., for NS, VAD, or WakeNet).
-- ``afe_type``: Type of AFE (e.g., ``AFE_TYPE_SR`` for speech recognition).
-- ``afe_mode``: Performance mode (e.g., ``AFE_MODE_HIGH_PERF``).
+Enable or disable each module through ``afe_config_t``. ``afe_type`` decides which modules actually run.
 
-Step 2: Create AFE Instance
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. list-table::
+   :widths: 22 78
+   :header-rows: 1
 
-Create an AFE instance using the configuration:
+   * - Module
+     - Role
+   * - AEC / DR AEC
+     - Cancel loudspeaker echo with the playback reference. DR AEC also removes reverberation, and is used for far field and MIMO.
+   * - BSS
+     - Separate a 2-4 microphone mixture into channels that are closer to each source.
+   * - DOA
+     - Estimate the azimuth of each separated channel. Enabled by default for MIMO. Not enabled for FAR_FIELD (MISO).
+   * - NS
+     - Suppress residual noise on one channel (NSNet or WebRTC NS).
+   * - VAD / VADNet
+     - Detect speech activity. On MIMO this feeds the Mixer, and VADNet is required.
+   * - AGC
+     - Adjust the output level.
+   * - WakeNet
+     - Detect wake words. MIMO can also report wake state per channel.
+   * - Mixer
+     - Mix channels into one output using a VAD or WakeNet rule.
 
-.. code-block:: c
 
-    // get handle
-    const esp_afe_sr_iface_t *afe_handle = esp_afe_handle_from_config(afe_config);
-    // create instance
-    esp_afe_sr_data_t *afe_data = afe_handle->create_from_config(afe_config);
+AFE_TYPE_FD
+^^^^^^^^^^^
 
-Step 3: Feed Audio Data
-^^^^^^^^^^^^^^^^^^^^^^^^^^
+Near-field full duplex for **one or more microphones** (1-4). The default AEC is FD mode and includes nonlinear processing. ``result->data`` is always one channel.
 
-Input audio data to the AFE for processing. The input data must match the ``input_format``:
+**Pipeline:**
 
-.. code-block:: c
+.. figure:: ../../_static/afe_fd_pipeline.svg
+   :alt: AFE_TYPE_FD pipeline data flow
+   :align: center
+   :width: 100%
 
-        int feed_chunksize = afe_handle->get_feed_chunksize(afe_data);
-        int feed_nch = afe_handle->get_feed_channel_num(afe_data);
-        int16_t *feed_buff = (int16_t *) malloc(feed_chunksize * feed_nch * sizeof(int16_t));
-        afe_handle->feed(afe_data, feed_buff);
+   ``AFE_TYPE_FD`` data flow. The dashed BSS block runs only for 2-4 microphones.
 
-- ``feed_chunksize``: Number of samples to feed per frame.
-- ``feed_nch``: Number of channel of input data.
-- ``feed_buff``: Channel-interleaved audio data (16-bit signed, 16 kHz).
+Use it for a near-field speaker, or for full-duplex calls and wake-up with playback. If the talker is far from the array and reverberation is strong, use ``AFE_TYPE_FAR_FIELD``. If you need separated sources and per-channel information, use ``AFE_TYPE_MIMO``.
 
-Step 4: Fetch Processed Audio
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Retrieve the processed single-channel audio data and detection states:
+AFE_TYPE_FAR_FIELD
+^^^^^^^^^^^^^^^^^^
+
+Far field for **2-4 microphones**, on the MISO pipeline. Compared with near-field FD, the front end uses DR AEC (echo cancellation plus dereverberation) and enables BSS. ``result->data`` is always one channel.
+
+**Pipeline:**
+
+.. figure:: ../../_static/afe_far_field_pipeline.svg
+   :alt: AFE_TYPE_FAR_FIELD pipeline data flow
+   :align: center
+   :width: 100%
+
+   ``AFE_TYPE_FAR_FIELD`` data flow. BSS runs for 2-4 microphones. WakeNet does not replace the output audio.
+
+Use it when the talker is far from the array and room reverberation hurts wake-word or command recognition. Create the configuration with ``afe_config_init_with_layout()`` so beamforming and related modules receive the array geometry. BSS on this path does **not** fill ``result->channels``.
+
+
+AFE_TYPE_MIMO
+^^^^^^^^^^^^^
+
+For **2-4 microphones**. Compute cost is higher than FAR_FIELD. Feed uses DR AEC and BSS with DOA by default. Fetch is WakeNet → VADNet → Mixer → optional NS → output.
+
+VADNet is required (``vad_init`` and ``vad_model_name``). Creation fails without it.
+
+**Pipeline:**
+
+.. figure:: ../../_static/afe_mimo_pipeline.svg
+   :alt: AFE_TYPE_MIMO pipeline data flow
+   :align: center
+   :width: 100%
+
+   ``AFE_TYPE_MIMO`` data flow. The Mixer produces one channel. ``channels[]`` keeps each separated source.
+
+Choose the Mixer rule with ``afe_config->mixer``:
+
+- ``AFE_MIXER_MODE_VAD``: use VAD only, and mix every channel whose VAD state is speech.
+- ``AFE_MIXER_MODE_WW_VAD``: use VAD and WakeNet together to choose channels.
+
+When WakeNet is enabled, the default is ``AFE_MIXER_MODE_WW_VAD``. Otherwise it falls back to ``AFE_MIXER_MODE_VAD``.
+
+Multi-channel Output and ``afe_channel_t``
+""""""""""""""""""""""""""""""""""""""""""
+
+Besides the mixed single channel, MIMO also provides the data and information of **each separated source** (not the raw microphone waveform). Use them as needed:
+
+.. list-table::
+   :widths: 32 68
+   :header-rows: 1
+
+   * - Field
+     - Meaning
+   * - ``result->data``
+     - Single-channel PCM after the Mixer (primary output)
+   * - ``result->raw_data``
+     - Planar PCM of the separated channels: ``ch0[N] | ch1[N] | ...``
+   * - ``result->channel_num``
+     - Number of channels in ``raw_data`` (number of separated sources)
+   * - ``result->channels``
+     - ``afe_channel_t`` array, one entry per ``raw_data`` channel. ``NULL`` when the type is not MIMO
+
+Each ``afe_channel_t`` describes one separated source:
+
+.. list-table::
+   :widths: 28 72
+   :header-rows: 1
+
+   * - Member
+     - Meaning
+   * - ``channel_data``
+     - Read-only PCM of this channel. It points at the matching plane in ``raw_data``.
+   * - ``doa_degrees`` / ``doa_conf``
+     - Azimuth in ``[0, 360)``. Invalid azimuth is ``-1.0f``. ``doa_conf`` is the confidence, and its maximum is ``1.0``.
+   * - ``vad_state``
+     - Speech or silence state of this channel
+   * - ``wakeup_state``
+     - WakeNet state of this channel
+   * - ``selected``
+     - Whether the Mixer mixed this channel into ``result->data`` for the current frame
+
+Example:
 
 .. code-block:: c
 
     afe_fetch_result_t *result = afe_handle->fetch(afe_data);
-    int16_t *processed_audio = result->data;
-    vad_state_t vad_state = result->vad_state;
-    wakenet_state_t wakeup_state = result->wakeup_state;
 
-    // if vad cache is exists, please attach the cache to the front of processed_audio to avoid data loss
-    if (result->vad_cache_size > 0) {
-        int16_t *vad_cache = result->vad_cache;
+    /* Mixed single channel. Pass it to ASR. */
+    int16_t *mixed = result->data;
+
+    /* Separated sources: direction, VAD, wake state, and whether the channel was mixed. */
+    if (result->channels && result->channel_num > 0) {
+        for (int i = 0; i < result->channel_num; i++) {
+            afe_channel_t *ch = &result->channels[i];
+            /* ch->channel_data, ch->doa_degrees, ch->vad_state,
+               ch->wakeup_state, ch->selected */
+        }
     }
+
+
+Usage and Configuration
+-----------------------
+
+In ``menuconfig`` → ``ESP Speech Recognition``, select the models you need (WakeNet, VAD, NS, and others), then call the API as follows.
+
+Reference implementations: :project_file:`test_apps/esp-sr-afe/main/test_afe.cpp` and `esp-skainet/examples <https://github.com/espressif/esp-skainet/tree/master/examples>`__.
+
+
+Input Format
+^^^^^^^^^^^^
+
+``input_format`` describes the interleaved input. Each character is one slot.
+
+``X`` and ``N`` differ because the microphone **layout** must stay aligned with the physical array:
+
+- ``N`` means this slot has **no microphone** (an unused codec channel or an empty hardware slot). It does not take a coordinate.
+- ``X`` means a microphone **is mounted**, but AFE does not use its audio. It still takes one ``mic_coord`` entry, in the same order as ``M``, so later microphones do not shift in the geometry used by beamforming and DOA.
+
+.. list-table::
+   :widths: 18 46 36
+   :header-rows: 1
+
+   * - Character
+     - Audio
+     - ``mic_coord``
+   * - ``M``
+     - Active microphone, fed into AFE
+     - One entry
+   * - ``X``
+     - Physical microphone present, audio skipped
+     - One entry, kept for layout
+   * - ``R``
+     - Playback reference
+     - None
+   * - ``N``
+     - No microphone in this slot
+     - None
+
+**Examples:**
+
+- ``"MR"``: 1 active microphone + reference. 1 coordinate.
+- ``"MMR"``: 2 active microphones + reference. 2 coordinates.
+- ``"MMNR"``: 2 active microphones, 1 non-microphone slot, and a reference. ``N`` takes no coordinate, so there are still 2 coordinates.
+- ``"MXMXR"``: a 4-microphone board with microphone 2 and microphone 4 masked. ``mic_coord`` has **four** entries in ``M`` / ``X`` order. AFE uses only the two ``M`` channels and their coordinates (entry 0 and entry 2).
+
+.. note::
+
+   The input must be **interleaved** 16-bit PCM (usually 16 kHz).
+
+
+.. _microphone-layout:
+
+Microphone Layout
+^^^^^^^^^^^^^^^^^
+
+New configurations should pass the channel string and the array geometry together through ``afe_config_init_with_layout()``. That call writes the coordinates of the active microphones into the AFE configuration. Beamforming and DOA both need this geometry. MIMO enables BSS DOA.
+
+``afe_config_init()`` only parses ``input_format``. ``mic_coord`` stays empty. Use it only when direction and beamforming are not required. ``afe_set_input_layout()`` can add a layout to an existing configuration.
+
+Coordinates follow ``esp_mic_layout.h``:
+
+- Right-handed Cartesian coordinates, in meters. Place the array center at the origin.
+- ``x``: left to right. ``+x`` is 0 degrees.
+- ``y``: looking down from ``+z``, ``+y`` is 90 degrees counterclockwise from ``+x``.
+- ``z``: bottom to top. A planar array has ``z`` equal to 0.
+- Azimuth increases from ``+x`` toward ``+y``. 0 degrees and 360 degrees are the same direction. ``doa_degrees`` uses this angle.
+- Each ``M`` and ``X`` takes one ``PlaneCoord``, in that order. ``R`` and ``N`` are skipped.
+- ``mic_coord[i]`` is the microphone that produces active channel ``i``. If you swap two audio channels, swap their coordinates as well.
+
+Looking down from ``+z``:
+
+.. code-block:: text
+
+                         +y
+                       90 deg
+                         |
+                         |
+           180 deg  -x --+-- +x  0 deg
+                         |
+                         |
+                      270 deg
+                         -y
+
+A four-microphone cross, 0.05 m from the origin. ``"MXMXR"`` masks the microphones on ``+y`` and ``-y``, but those two coordinates must stay in the array:
 
 .. code-block:: c
 
-    // get the processed audio with specified delay, default delay is 2000 ms
+    /* +x 0 deg, +y 90 deg, -x 180 deg, -y 270 deg */
+    static const PlaneCoord mic_coord[] = {
+        { 0.05f,  0.00f, 0.0f}, /* M */
+        { 0.00f,  0.05f, 0.0f}, /* X */
+        {-0.05f,  0.00f, 0.0f}, /* M */
+        { 0.00f, -0.05f, 0.0f}, /* X */
+    };
+    afe_input_layout_t layout = {
+        .input_format = "MXMXR",
+        .mic_coord = mic_coord,
+    };
+    afe_config_t *afe_config = afe_config_init_with_layout(&layout, models, AFE_TYPE_FAR_FIELD, AFE_MODE_HIGH_PERF);
+
+AFE keeps two active microphones. Their coordinates are entry 0 (``+x``) and entry 2 (``-x``).
+
+
+Step 1: Initialize the Configuration
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Prefer ``afe_config_init_with_layout()`` so beamforming and DOA receive the microphone geometry. See :ref:`Microphone Layout <microphone-layout>` for the ``M`` / ``X`` coordinate rules.
+
+.. code-block:: c
+
+    srmodel_list_t *models = esp_srmodel_init("model");
+    /* +x 0 deg, +y 90 deg, -x 180 deg, -y 270 deg */
+    static const PlaneCoord mic_coord[] = {
+        { 0.05f,  0.00f, 0.0f},
+        { 0.00f,  0.05f, 0.0f},
+        {-0.05f,  0.00f, 0.0f},
+        { 0.00f, -0.05f, 0.0f},
+    };
+    afe_input_layout_t layout = {
+        .input_format = "MMMMR",
+        .mic_coord = mic_coord,
+    };
+    afe_config_t *afe_config = afe_config_init_with_layout(&layout, models, AFE_TYPE_FAR_FIELD, AFE_MODE_HIGH_PERF);
+
+- ``input_format``: channel order. Each ``M`` and ``X`` takes one ``mic_coord`` entry.
+- ``models``: model list from the model partition or Kconfig.
+- ``afe_type``: ``AFE_TYPE_FD``, ``AFE_TYPE_FAR_FIELD``, or ``AFE_TYPE_MIMO``.
+- ``afe_mode``: ``AFE_MODE_LOW_COST`` or ``AFE_MODE_HIGH_PERF``.
+
+``afe_config_init()`` only parses the format and does not set coordinates:
+
+.. code-block:: c
+
+    afe_config_t *afe_config = afe_config_init("MR", models, AFE_TYPE_FD, AFE_MODE_HIGH_PERF);
+
+MIMO example (VADNet is required; change ``mixer`` when needed):
+
+.. code-block:: c
+
+    afe_config_t *afe_config = afe_config_init_with_layout(&layout, models, AFE_TYPE_MIMO, AFE_MODE_HIGH_PERF);
+    /* Default is AFE_MIXER_MODE_WW_VAD when WakeNet is enabled */
+    afe_config->mixer = AFE_MIXER_MODE_WW_VAD;
+
+
+Step 2: Create the Instance
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. code-block:: c
+
+    const esp_afe_sr_iface_t *afe_handle = esp_afe_handle_from_config(afe_config);
+    esp_afe_sr_data_t *afe_data = afe_handle->create_from_config(afe_config);
+
+``esp_afe_handle_from_config()`` selects the implementation from the configuration:
+
+- ``AFE_TYPE_MIMO`` → MIMO
+- One microphone → 1-mic
+- Other multi-microphone configurations → MISO (FAR_FIELD)
+
+
+Step 3: Feed Audio
+^^^^^^^^^^^^^^^^^^
+
+.. code-block:: c
+
+    int feed_chunksize = afe_handle->get_feed_chunksize(afe_data);
+    int feed_nch = afe_handle->get_feed_channel_num(afe_data);
+    int16_t *feed_buff = (int16_t *) malloc(feed_chunksize * feed_nch * sizeof(int16_t));
+    afe_handle->feed(afe_data, feed_buff);
+
+- ``feed_chunksize``: number of samples **per channel** for each ``feed``.
+- ``feed_nch``: total number of interleaved channels, matching the layout.
+- ``feed_buff``: interleaved int16 PCM.
+
+
+Step 4: Fetch the Result
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. code-block:: c
+
+    afe_fetch_result_t *result = afe_handle->fetch(afe_data);
+    int16_t *processed_audio = result->data;          /* primary output (1 channel) */
+    vad_state_t vad_state = result->vad_state;
+    wakenet_state_t wakeup_state = result->wakeup_state;
+
+    if (result->vad_cache_size > 0) {
+        int16_t *vad_cache = result->vad_cache;       /* prepend when stitching an utterance */
+    }
+
+    /* MIMO: read each separated source and its direction */
+    if (result->channels && result->channel_num > 0) {
+        for (int i = 0; i < result->channel_num; i++) {
+            afe_channel_t *ch = &result->channels[i];
+            (void)ch;
+        }
+    }
+
+Limit the wait:
+
+.. code-block:: c
+
     afe_fetch_result_t *result = afe_handle->fetch_with_delay(afe_data, 100 / portTICK_PERIOD_MS);
 
-AFE Basic Example
--------------------
+Fields applications usually read:
+
+.. list-table::
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Field
+     - Meaning
+   * - ``data`` / ``data_size``
+     - Primary PCM. One channel for every type (the Mixer output for MIMO).
+   * - ``vad_state``
+     - Speech or silence state on the output path.
+   * - ``vad_cache`` / ``vad_cache_size``
+     - Audio to prepend when the start of speech was cut off.
+   * - ``wakeup_state`` / ``wake_word_index``
+     - WakeNet detection state.
+   * - ``trigger_channel_id``
+     - Channel index related to the wake-up or output decision.
+   * - ``raw_data`` / ``channel_num``
+     - Planar multi-channel PCM after separation (multi-microphone paths).
+   * - ``channels``
+     - ``afe_channel_t`` array for MIMO. ``NULL`` for FD and FAR_FIELD.
+
+
+Basic Example
+^^^^^^^^^^^^^
 
 .. code-block:: c
 
    #include "esp_afe_sr_iface.h"
    #include "esp_afe_config.h"
 
-  static const esp_afe_sr_iface_t *afe_handle = NULL;
+   static const esp_afe_sr_iface_t *afe_handle = NULL;
 
-  void feed_task(void *arg)
-  {
-      esp_afe_sr_data_t *afe_data = arg;
-      int audio_chunksize = afe_handle->get_feed_chunksize(afe_data);
-      int feed_channel = afe_handle->get_feed_channel_num(afe_data);
-      int16_t *buff = malloc(audio_chunksize * sizeof(int16_t) * feed_channel);
+   void feed_task(void *arg)
+   {
+       esp_afe_sr_data_t *afe_data = arg;
+       int audio_chunksize = afe_handle->get_feed_chunksize(afe_data);
+       int feed_channel = afe_handle->get_feed_channel_num(afe_data);
+       int16_t *buff = malloc(audio_chunksize * sizeof(int16_t) * feed_channel);
 
-      while (1) {
-          read_data_from_i2s_or_file(buff, ...); // read audio data from I2S or file
-          afe_handle->feed(afe_data, buff);
-      }
+       while (1) {
+           read_data_from_i2s_or_file(buff, ...);
+           afe_handle->feed(afe_data, buff);
+       }
 
-      if (buff) {
-          free(buff);
-          buff = NULL;
-      }
-      vTaskDelete(NULL);
-  }
+       free(buff);
+       vTaskDelete(NULL);
+   }
 
-  void fetch_task(void *arg)
-  {
-      esp_afe_sr_data_t *afe_data = arg;
-      int fetch_chunksize = afe_handle->get_fetch_chunksize(afe_data);
-      int16_t *buff = malloc(fetch_chunksize * sizeof(int16_t));
+   void fetch_task(void *arg)
+   {
+       esp_afe_sr_data_t *afe_data = arg;
 
-      while (1) {
-          afe_fetch_result_t* res = afe_handle->fetch(afe_data); 
-          if (!res || res->ret_value == ESP_FAIL) {
-              printf("fetch error!\n");
-              break;
-          }
-          ... // process the results, e.g., res->data for AFE output, res->data_size for output data size, etc.
-      }
-      if (buff) {
-          free(buff);
-          buff = NULL;
-      }
-      if (afe_data) {
-          afe_handle->destroy(afe_data);
-          afe_data = NULL;
-      }
-      vTaskDelete(NULL);
-  }
+       while (1) {
+           afe_fetch_result_t *res = afe_handle->fetch(afe_data);
+           if (!res || res->ret_value == ESP_FAIL) {
+               break;
+           }
+           /* res->data, res->channels, res->vad_state, res->wakeup_state, ... */
+       }
 
-  void create_afe_task()
-  {
+       afe_handle->destroy(afe_data);
+       vTaskDelete(NULL);
+   }
 
-   // 1. Initialize default configuration
-   afe_config_t *afe_config = afe_config_init("MNR", models, AFE_TYPE_SR, AFE_MODE_HIGH_PERF);
+   void create_afe_task(srmodel_list_t *models)
+   {
+       /* Two microphones on the x axis: +x is 0 degrees, -x is 180 degrees. */
+       static const PlaneCoord mic_coord[] = {
+           { 0.02f, 0.0f, 0.0f},
+           {-0.02f, 0.0f, 0.0f},
+       };
+       afe_input_layout_t layout = {
+           .input_format = "MMR",
+           .mic_coord = mic_coord,
+       };
+       afe_config_t *afe_config = afe_config_init_with_layout(&layout, models, AFE_TYPE_FAR_FIELD, AFE_MODE_HIGH_PERF);
+       afe_handle = esp_afe_handle_from_config(afe_config);
+       esp_afe_sr_data_t *afe_data = afe_handle->create_from_config(afe_config);
+       afe_config_free(afe_config);
 
-   // 2. Create an AFE instance
-   afe_handle = esp_afe_handle_from_config(afe_config);
-   esp_afe_sr_data_t *afe_data = afe_handle->create_from_config(afe_config);
-   afe_config_free(afe_config);
+       xTaskCreatePinnedToCore(&feed_task, "feed", 8 * 1024, (void *)afe_data, 5, NULL, 0);
+       xTaskCreatePinnedToCore(&fetch_task, "detect", 4 * 1024, (void *)afe_data, 5, NULL, 1);
+   }
 
-   // 3. Get feed frame length and allocate buffers
-    xTaskCreatePinnedToCore(&feed_task, "feed", 8 * 1024, (void*)afe_data, 5, NULL, 0);
-    xTaskCreatePinnedToCore(&fetch_task, "detect", 4 * 1024, (void*)afe_data, 5, NULL, 1);
-  }
 
-Resource Occupancy
-------------------
+Resource Usage
+--------------
 
-For the resource occupancy for AFE, see :doc:`Resource Occupancy <../benchmark/README>`.
+**Test method and configuration:**
+
+- Mode is ``AFE_MODE_HIGH_PERF``. Other switches stay at the ``afe_config_init()`` defaults.
+- Input formats are ``MR``, ``MMR``, ``MMMR``, and ``MMMMR``. Microphones sit on the x axis, 0.035 m apart.
+- Models are WakeNet10 ``hiesp`` and VADNet1 medium.
+- ``AFE_TYPE_FD`` and ``AFE_TYPE_MIMO`` enable WakeNet and disable NS by default.
+- ``AFE_TYPE_FAR_FIELD`` disables WakeNet and enables WebRTC NS by default. SE is on when there is more than one microphone.
+- Memory is the heap taken by ``create_from_config()``. Internal RAM is separate from the rest, which is reported as PSRAM. The value is the first of three create/destroy loops.
+- CPU load is processing time divided by the duration of the audio that was fed. The sample rate is 16 kHz, with 3 loops of 8 frames. Feed and fetch are timed separately. The total is their sum.
+- A total above 100% means one core cannot finish inside that audio duration.
+- One-microphone ``AFE_TYPE_MIMO`` fails to create. That type requires 2 to 4 microphones.
+- One-microphone ``AFE_TYPE_FAR_FIELD`` turns SE off and uses the single-microphone path.
+
+The tables below use the same configuration on three chips. ESP32-P4 runs at 400 MHz, ESP32-S31 at 320 MHz, and ESP32-S3 at 240 MHz.
+
+The figure compares single-core CPU usage for the 12 configurations on one scale. The dashed line is 100%. A bar to the right of that line does not finish within the audio duration.
+
+.. only:: html
+
+   .. figure:: ../../_static/AFE_CPU_Usage_Comparison_EN.png
+      :alt: CPU usage of FD, FAR_FIELD, and MIMO with 1 to 4 microphones on ESP32-P4, ESP32-S31, and ESP32-S3
+      :width: 100%
+
+      CPU usage is the sum of feed and fetch time divided by the duration of the audio that was fed.
+
+ESP32-P4
+^^^^^^^^
+
+ESP32-P4 v3.1, CPU 400 MHz.
+
+.. list-table:: ESP32-P4, 1 to 4 microphones
+   :header-rows: 1
+   :widths: 16 10 16 14 12 12 12
+
+   * - Mode
+     - Mics
+     - Internal RAM (KB)
+     - PSRAM (KB)
+     - Feed (%)
+     - Fetch (%)
+     - Total (%)
+   * - FD
+     - 1
+     - 12.7
+     - 967.0
+     - 12.6
+     - 12.4
+     - 25.0
+   * - FD
+     - 2
+     - 45.8
+     - 1290.5
+     - 28.6
+     - 18.6
+     - 47.1
+   * - FD
+     - 3
+     - 45.9
+     - 1548.5
+     - 42.8
+     - 21.8
+     - 64.5
+   * - FD
+     - 4
+     - 46.0
+     - 1894.6
+     - 61.8
+     - 24.8
+     - 86.6
+   * - FAR_FIELD
+     - 1
+     - 21.4
+     - 557.9
+     - 5.3
+     - 10.4
+     - 15.6
+   * - FAR_FIELD
+     - 2
+     - 21.5
+     - 943.3
+     - 20.1
+     - 10.6
+     - 30.7
+   * - FAR_FIELD
+     - 3
+     - 21.5
+     - 1317.0
+     - 32.6
+     - 10.6
+     - 43.2
+   * - FAR_FIELD
+     - 4
+     - 21.5
+     - 1818.8
+     - 50.6
+     - 10.6
+     - 61.2
+   * - MIMO
+     - 1
+     - —
+     - —
+     - —
+     - —
+     - —
+   * - MIMO
+     - 2
+     - 41.9
+     - 1331.9
+     - 19.2
+     - 19.1
+     - 38.3
+   * - MIMO
+     - 3
+     - 46.6
+     - 1725.8
+     - 32.1
+     - 25.6
+     - 57.7
+   * - MIMO
+     - 4
+     - 51.1
+     - 2248.1
+     - 50.8
+     - 32.0
+     - 82.8
+
+ESP32-S31
+^^^^^^^^^
+
+ESP32-S31 v0.0, CPU 320 MHz.
+
+.. list-table:: ESP32-S31, 1 to 4 microphones
+   :header-rows: 1
+   :widths: 16 10 16 14 12 12 12
+
+   * - Mode
+     - Mics
+     - Internal RAM (KB)
+     - PSRAM (KB)
+     - Feed (%)
+     - Fetch (%)
+     - Total (%)
+   * - FD
+     - 1
+     - 12.9
+     - 964.7
+     - 18.4
+     - 17.4
+     - 35.8
+   * - FD
+     - 2
+     - 45.7
+     - 1288.2
+     - 41.6
+     - 25.6
+     - 67.1
+   * - FD
+     - 3
+     - 45.8
+     - 1546.2
+     - 61.8
+     - 29.6
+     - 91.4
+   * - FD
+     - 4
+     - 45.9
+     - 1892.3
+     - 88.8
+     - 34.0
+     - 122.8
+   * - FAR_FIELD
+     - 1
+     - 21.4
+     - 557.9
+     - 9.7
+     - 15.3
+     - 25.0
+   * - FAR_FIELD
+     - 2
+     - 21.5
+     - 943.3
+     - 27.2
+     - 15.7
+     - 42.9
+   * - FAR_FIELD
+     - 3
+     - 21.5
+     - 1317.0
+     - 45.3
+     - 15.8
+     - 61.1
+   * - FAR_FIELD
+     - 4
+     - 21.5
+     - 1818.8
+     - 71.4
+     - 16.3
+     - 87.7
+   * - MIMO
+     - 1
+     - —
+     - —
+     - —
+     - —
+     - —
+   * - MIMO
+     - 2
+     - 41.9
+     - 1329.6
+     - 26.2
+     - 25.8
+     - 52.0
+   * - MIMO
+     - 3
+     - 46.6
+     - 1723.5
+     - 44.9
+     - 34.1
+     - 78.9
+   * - MIMO
+     - 4
+     - 51.1
+     - 2245.8
+     - 71.8
+     - 42.4
+     - 114.2
+
+ESP32-S3
+^^^^^^^^
+
+ESP32-S3 v0.1, CPU 240 MHz.
+
+.. list-table:: ESP32-S3, 1 to 4 microphones
+   :header-rows: 1
+   :widths: 16 10 16 14 12 12 12
+
+   * - Mode
+     - Mics
+     - Internal RAM (KB)
+     - PSRAM (KB)
+     - Feed (%)
+     - Fetch (%)
+     - Total (%)
+   * - FD
+     - 1
+     - 46.0
+     - 935.8
+     - 27.5
+     - 20.1
+     - 47.6
+   * - FD
+     - 2
+     - 45.8
+     - 1259.3
+     - 59.2
+     - 30.2
+     - 89.4
+   * - FD
+     - 3
+     - 45.8
+     - 1517.3
+     - 89.8
+     - 35.6
+     - 125.5
+   * - FD
+     - 4
+     - 46.0
+     - 1863.4
+     - 133.1
+     - 41.3
+     - 174.4
+   * - FAR_FIELD
+     - 1
+     - 21.4
+     - 557.9
+     - 18.1
+     - 21.7
+     - 39.9
+   * - FAR_FIELD
+     - 2
+     - 21.5
+     - 943.3
+     - 47.2
+     - 22.9
+     - 70.0
+   * - FAR_FIELD
+     - 3
+     - 21.5
+     - 1317.0
+     - 77.8
+     - 23.0
+     - 100.8
+   * - FAR_FIELD
+     - 4
+     - 21.5
+     - 1818.8
+     - 124.8
+     - 23.1
+     - 147.9
+   * - MIMO
+     - 1
+     - —
+     - —
+     - —
+     - —
+     - —
+   * - MIMO
+     - 2
+     - 41.9
+     - 1300.7
+     - 45.4
+     - 29.4
+     - 74.8
+   * - MIMO
+     - 3
+     - 46.5
+     - 1694.6
+     - 77.0
+     - 38.9
+     - 115.9
+   * - MIMO
+     - 4
+     - 51.1
+     - 2216.9
+     - 125.8
+     - 48.2
+     - 174.1
+
+Typical Applications
+^^^^^^^^^^^^^^^^^^^^
+
+- **Near-field full duplex (one or more microphones)** → ``AFE_TYPE_FD``. Enable WakeNet and read ``result->data``.
+- **Far-field multi-microphone voice interface** → ``AFE_TYPE_FAR_FIELD``. Pass coordinates through the layout API and read ``result->data``.
+- **Separated sources or per-direction processing** → ``AFE_TYPE_MIMO`` (VADNet is required). Read ``result->data`` for the main recognizer. Use ``result->channels`` / ``raw_data`` for each source's PCM, DOA, VAD, and wake information. Use ``mixer`` to choose VAD only, or VAD plus WakeNet.

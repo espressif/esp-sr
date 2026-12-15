@@ -204,6 +204,61 @@ def copy_vadnet_from_sdkconfig(model_path, sdkconfig_path, target_path):
     for item in models:
         shutil.copytree(model_path + '/vadnet_model/' + item, target_path+'/'+item)
 
+def copy_aecnet1_model(model_path, target_path, target):
+    pie_versions = {
+        "esp32s3": "p1",
+        "esp32p4": "p2",
+        "esp32s31": "p2",
+    }
+    pie_version = pie_versions.get(target, "p0")
+    selected_files = {
+        f"aecnet1_model_data_{pie_version}": "aecnet1_model_data",
+        f"_MODEL_INFO_{pie_version}": "_MODEL_INFO_",
+    }
+    missing = [name for name in selected_files if not os.path.exists(os.path.join(model_path, name))]
+    if missing:
+        raise ValueError(f"AECNET1 model {model_path} has no {pie_version} build for {target}: {missing}")
+
+    os.makedirs(target_path)
+    for file_name in os.listdir(model_path):
+        source = os.path.join(model_path, file_name)
+        if file_name in selected_files:
+            destination = os.path.join(target_path, selected_files[file_name])
+        elif file_name.endswith(("_p0", "_p1", "_p2")):
+            continue
+        else:
+            destination = os.path.join(target_path, file_name)
+        if os.path.isdir(source):
+            shutil.copytree(source, destination)
+        else:
+            shutil.copy2(source, destination)
+
+def copy_aecnet_from_sdkconfig(model_path, sdkconfig_path, target_path):
+    """
+    Copy AEC model from model_path to target_path based on sdkconfig
+    """
+    target = None
+    with open(sdkconfig_path, "r") as f:
+        models_string = ''
+        for label in f:
+            label = label.strip("\n")
+            if label.startswith("CONFIG_IDF_TARGET="):
+                target = label.split("=", 1)[1].strip('"')
+            if 'CONFIG_SR_AECN' in label and label[0] != '#':
+                models_string += label
+
+    models = []
+    if "CONFIG_SR_AECN_AECNET1=y" in models_string:
+        models.append('aecnet1')
+
+    for item in models:
+        source = model_path + '/aecnet_model/' + item
+        destination = target_path + '/' + item
+        if item == 'aecnet1':
+            copy_aecnet1_model(source, destination, target)
+        else:
+            shutil.copytree(source, destination)
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Model generator tool')
     parser.add_argument('-d1', '--sdkconfig_path')
@@ -224,6 +279,7 @@ if __name__ == '__main__':
     copy_wakenet_from_sdkconfig(model_path, sdkconfig_path, target_path)
     copy_nsnet_from_sdkconfig(model_path, sdkconfig_path, target_path)
     copy_vadnet_from_sdkconfig(model_path, sdkconfig_path, target_path)
+    copy_aecnet_from_sdkconfig(model_path, sdkconfig_path, target_path)
     extra_model_path, extra_models = copy_models_from_sdkconfig_path(sdkconfig_path, target_path)
 
     loaded_models = []

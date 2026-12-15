@@ -4,27 +4,27 @@ ESP-SR User Guide
 
 .. only:: html
 
-    **This document only contains the ESP-SR usage** for {IDF_TARGET_NAME}. For other chips, please select your target chip from the drop-down menu at the top left of the page.
+    **This document contains ESP-SR usage for ESP32, ESP32-S3, ESP32-P4, and ESP32-S31.**
 
 .. only:: latex
 
-    **This document contains ESP-SR usage** for {IDF_TARGET_NAME} only.
+    **This document contains ESP-SR usage for ESP32, ESP32-S3, ESP32-P4, and ESP32-S31.**
 
 .. toctree::
     :hidden:
 
     Getting Started <getting_started/readme>
-    Audio Front-end (AFE) <audio_front_end/index>
-    Wake Word WakeNet <wake_word_engine/index>
-    VAD Model vadnet <vadnet/README>
-    Noise Suppression NSNet <nsnet/README>
+    Audio Front End (AFE) <audio_front_end/index>
+    Wake Word Detection (WakeNet) <wake_word_engine/index>
+    Voice Activity Detection (VADNet) <vadnet/README>
+    Noise Suppression (NSNet) <nsnet/README>
     Acoustic Echo Cancellation (AEC) <acoustic_echo_cancellation/README>
     Direction of Arrival (DOA) <direction_of_arrival/README>
-    GSC Beamforming <gsc_beamforming/README>
-    NN Beamforming <nn_beamforming/README>
-    Speech Command Word MultiNet <speech_command_recognition/README>
-    Speech Synthesis (Only Supports Chinese Language) <speech_synthesis/readme>
+    Generalized Sidelobe Canceller (GSC) <gsc_beamforming/README>
+    Fixed Beamforming (FixBeam) <fixbeam_beamforming/README>
+    Neural Network Beamforming (NN Beamforming) <nn_beamforming/README>
+    Speech Command Recognition (MultiNet) <speech_command_recognition/README>
+    Speech Synthesis (TTS) <speech_synthesis/readme>
     Model Selection and Loading <flash_model/README>
-    Benchmark <benchmark/README>
-    Test Methods <test_report/README>
+    Test Method and Test Report <test_report/README>
     Glossary <glossary/glossary>

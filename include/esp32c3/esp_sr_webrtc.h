@@ -18,27 +18,17 @@
 extern "C" {
 #endif
 #include "esp_agc.h"
-#include "esp_log.h"
 #include "esp_ns.h"
-#include "sr_ringbuf.h"
+#include <stdbool.h>
 #include <stdint.h>
 
-#include "esp_heap_caps.h"
-
-typedef struct {
-    void *ns_handle;
-    void *agc_handle;
-    int frame_size;
-    int sample_rate;
-    int16_t *buff;
-    int16_t *out_data;
-    sr_ringbuf_handle_t rb;
-} webrtc_handle_t;
+typedef struct webrtc_handle webrtc_handle_t;
 
 /**
  * @brief Creates an instance of webrtc.
  *
- * @warning frame_length can supports be 10 ms, 20 ms, 30 ms, 32 ms.
+ * @warning NS and AGC run on 10 ms blocks. frame_length_ms may be any value >= 10.
+ *          A remainder shorter than 10 ms is kept until the next call.
  *
  * @param frame_length_ms    The length of the audio processing
  * @param ns_mode            The mode of NS. -1 means NS is disabled. 0: Mild, 1: Medium, 2: Aggressive

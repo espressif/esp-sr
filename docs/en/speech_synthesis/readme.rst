@@ -71,4 +71,29 @@ See :project_file:`esp-tts/esp_tts_chinese/include/esp_tts.h` for API reference 
 Resource Occupancy
 ------------------
 
-For the resource occupancy for this model, see :doc:`Resource Occupancy <../benchmark/README>`.
+- Flash image size: 2.2 MB
+- RAM runtime: 20 KB
+
+Performance Test
+----------------
+
+CPU loading on ESP32 at 240 MHz. The value is how many times faster than real time.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 8 8 8 8 8 8
+
+   * - Speech rate
+     - 0
+     - 1
+     - 2
+     - 3
+     - 4
+     - 5
+   * - Times faster than real time
+     - 4.5
+     - 3.2
+     - 2.9
+     - 2.5
+     - 2.2
+     - 1.8
