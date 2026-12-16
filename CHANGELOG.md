@@ -1,5 +1,13 @@
 # Change log for esp-sr
 
+# 3.0.0-beta.4
+- Release AFE V3.0 with `AFE_TYPE_FD`, `AFE_TYPE_FAR_FIELD`, and `AFE_TYPE_MIMO` pipelines
+- Support flexible 1~4 microphone layouts (`afe_config_init_with_layout`)
+- Add AECNET1 (`AEC_MODE_AECNET1`) for stronger residual-echo cancellation
+- Deprecate `AFE_TYPE_SR` / `AFE_TYPE_VC` / `AFE_TYPE_VC_8K` (removed in V3.1)
+- Drop AFE support on ESP32
+- Update README and AFE test apps for V3 types, AECNET1, and 1~4 mic coverage
+
 # 2.6.1
 - Fix missing kernel for wn10_hiesp
 - Add more wakenet10 models
