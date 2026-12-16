@@ -83,6 +83,25 @@ test_esp_sr_afe:
   variables:
     TEST_FOLDER: "./test_apps/esp-sr-afe"
 
+test_esp32s31_afe:
+  extends:
+    - .pytest_template
+    - .rules:build:test_esp_sr
+  needs:
+    - job: build_esp32s31_afe
+      artifacts: true
+      optional: true
+  parallel:
+    matrix:
+      - IMAGE: "espressif/idf:release-v6.1"
+        IDF_VERSION: "6.1"
+        TEST_TARGET: esp32s31
+        TEST_ENV: esp32s31
+  tags:
+    - ${TEST_ENV}
+  variables:
+    TEST_FOLDER: "./test_apps/esp-sr-afe"
+
 test_esp_sr_gsc_doa:
   extends:
     - .pytest_template
