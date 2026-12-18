@@ -32,7 +32,7 @@
 #define WARMUP_FRAMES   10      /* skipped for Rxx convergence */
 
 /* Mic i sits at i*90 degrees, matching the dataset channel order */
-static PlaneCoord g_mic_coords[MIC_NUM] = {
+static plane_coord_t g_mic_coords[MIC_NUM] = {
     { MIC_RADIUS, 0.0f, 0.0f},
     {0.0f,  MIC_RADIUS, 0.0f},
     {-MIC_RADIUS, 0.0f, 0.0f},
