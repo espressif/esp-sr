@@ -8,7 +8,7 @@ NSNet 是一个基于深度学习的噪声抑制模型，面向低功耗嵌入�
 概述
 ----
 
-NSNet 目前提供三个模型：**追求极致的人工智能语音降噪效果建议使用 nsnet2，降噪与语音失真达到平衡建议使用 nsnet3，在带 PIE 协处理器的芯片上追求最低 CPU 与内部 SRAM 占用建议使用 nsnet4。**
+NSNet 目前提供三个模型：**追求极致的人工智能语音降噪效果建议使用 nsnet2，降噪与语音失真达到平衡建议使用 nsnet3，需要由 PIE 协处理器或 ESP32-S3 Xtensa SIMD 加速 int16 推理时建议使用 nsnet4。**
 
 ``nsnet2`` 是一个量化后的神经网络降噪模型，具有以下特点：
 
@@ -31,11 +31,11 @@ NSNet 目前提供三个模型：**追求极致的人工智能语音降噪效果
 
 - 采样率：16 kHz，16-bit PCM
 - 帧长：512 个采样点（32 ms），帧移：256 个采样点（16 ms），与 nsnet3 相同
-- 基于 ERB 的复数比掩码（CRM）：int16 定点推理，由 PIE 协处理器加速
-- 权重（约 194 KB）从 model 分区加载，驻留 PSRAM 并在实例间共享；几乎不占用内部 SRAM
+- 基于 ERB 的复数比掩码（CRM）：int16 定点推理，在 ESP32-P4/S31 上由 PIE 协处理器加速，在 ESP32-S3 上由 Xtensa SIMD 加速
+- 权重（约 194 KB）从 model 分区加载并在实例间共享。ESP32-P4/S31/S3 默认将权重和每实例状态放在 PSRAM；可通过 ``SR_NSN_NSNET4_WEIGHTS_INTERNAL`` 将共享权重块移到内部 SRAM
 - 仅支持单通道处理：无多通道共享掩码后端（``create_mc()`` / ``process_mc()`` 为 ``NULL``）
-- 支持芯片：ESP32-P4 和 ESP32-S31。暂不支持 ESP32-S3
-- 单核 CPU 占用约 16%（ESP32-P4 @ 400 MHz 实测）
+- 支持芯片：ESP32-P4、ESP32-S31 和 ESP32-S3
+- ESP32-P4 @ 400 MHz 单核 CPU 占用约 16%；ESP32-S3 的配置与 CPU 占用见下文实测数据
 
 .. note::
 
@@ -105,7 +105,9 @@ nsnet3 的权重以私有二进制形式存放在 ``model`` 分区（``nsnet3_da
 nsnet4 权重加载与内存放置
 -------------------------
 
-nsnet4 的 int16 权重以私有二进制形式存放在 ``model`` 分区（由 Kconfig 选项 ``SR_NSN_NSNET4`` 触发打包烧录，仅 ESP32-P4/S31）。第一个实例 ``create()`` 时解析权重块（约 184 KB，含由模型文件导出的激活查找表），逐条记录校验后放入一个共享堆块，跨实例引用计数，最后一个实例 ``destroy()`` 后释放。每实例状态（流式历史与帧工作区）另需约 170 KB。默认全部位于 PSRAM（单实例约 350 KB），内部 SRAM 占用几乎为零；开启 ``SR_NSN_NSNET4_WEIGHTS_INTERNAL`` 可把共享权重块移入内部 SRAM，在 nn_beamforming_v2 这类多实例管线中推理可提速约 15-20%。
+nsnet4 的 int16 权重以私有二进制形式存放在 ``model`` 分区（ESP32-P4/S31/S3 由 Kconfig 选项 ``SR_NSN_NSNET4`` 触发打包烧录）。第一个实例 ``create()`` 时解析权重块（约 184 KB，含由模型文件导出的激活查找表），逐条记录校验后放入一个共享堆块，跨实例引用计数，最后一个实例 ``destroy()`` 后释放。每实例状态（流式历史与帧工作区）另需约 170 KB。
+
+ESP32-P4/S31/S3 默认全部位于 PSRAM。ESP32-S3 优化后的默认配置单实例实测占用 360052 字节 PSRAM 和 64 字节内部堆。开启 ``SR_NSN_NSNET4_WEIGHTS_INTERNAL`` 可将 188736 字节共享权重块移入内部 SRAM。该选项属于库构建配置，使用预编译库的应用不能通过自己的 Kconfig 改变分配位置。ESP32-P4/S31 单实例约使用 350 KB PSRAM，内部 SRAM 占用几乎为零；在 nn_beamforming_v2 这类多实例管线中，内部权重也可提高推理速度。
 
 示例
 ----
@@ -124,9 +126,9 @@ nsnet4 的 int16 权重以私有二进制形式存放在 ``model`` 分区（由 
 资源消耗
 --------
 
-``nsnet3`` 和 ``nsnet4`` 暂不支持 ESP32-S3。ESP32-S3 目前只有 ``nsnet2`` 的实测。
+``nsnet3`` 暂不支持 ESP32-S3。以下 ESP32-S3 数据包含 ``nsnet2`` 和 ``nsnet4``。
 
-在 ESP32-S3 v0.1 @ 240 MHz、Octal PSRAM 8 MB @ 80 MHz 上实测（``nsnet2``，32 ms 帧移，flash @ 80 MHz）：
+在 ESP32-S3 v0.1 @ 240 MHz、Octal PSRAM 8 MB @ 80 MHz 上实测（flash @ 80 MHz）：
 
 .. list-table::
    :header-rows: 1
@@ -150,12 +152,19 @@ nsnet4 的 int16 权重以私有二进制形式存放在 ``model`` 分区（由 
      - 423.7
      - 11412
      - 35.66
+   * - nsnet4（16 ms，默认 PSRAM 权重）
+     - 1
+     - 0.1
+     - 351.6
+     - 10758
+     - 67.24
 
 .. note::
 
    - 测试条件：ESP32-S3 v0.1 @ 240 MHz，指令 cache 32 KB，数据 cache 64 KB，数据 cache 行 64 B。Octal PSRAM 8 MB @ 80 MHz。
-   - 内存是 ``create()`` 或 ``create_mc()`` 占用的堆，不含检测用的 PCM 缓冲区。CPU 占用是 ``process()`` 平均耗时除以 32 ms 帧移。统计前丢掉 20 帧，再平均随后的帧。
-   - ``examples/nsnet4`` 在 ESP32-S3 上只能选择 ``nsnet2``。``nsnet3`` 与 ``nsnet4`` 暂不支持该芯片。
+   - 内存是 ``create()`` 或 ``create_mc()`` 占用的堆，不含检测用的 PCM 缓冲区。CPU 占用是 ``process()`` 平均耗时除以所选模型的帧移。统计前丢掉 20 帧，再平均随后的帧。
+   - 默认 PSRAM 配置占用 360052 字节 PSRAM 和 64 字节内部堆。流式示例的音频缓冲也使用 PSRAM，实际加载 ``nsnet4`` 模型。
+   - 数据来自完整处理 27.92 秒 ``Pub.wav`` 的全部 1746 帧，两次最终输出逐位一致。优化后 Unity CPU 为 65.8%，优化前为 80.7%；完整音频 CPU 从 82.41% 降至 67.24%，处理耗时降低约 18.4%。
 
 在 ESP32-P4 @ 400 MHz 上实测（OCT PSRAM @ 250 MHz，flash @ 80 MHz）：
 
@@ -259,7 +268,32 @@ nsnet4 的 int16 权重以私有二进制形式存放在 ``model`` 分区（由 
 DNSMOS
 ------
 
-数据集为 ``array_onemic_nnoise_20230608``，按亚马逊声学认证标准录制。
+ESP32-S3 与 ESP32-P4 分别处理同一段 16 kHz 单通道 ``Pub.wav`` （446797 个采样点，27.92 秒）。两次 S3 运行输出逐位一致。以 P4 输出为参考的 DNSMOS 分数和相对差异如下：
+
+.. list-table::
+   :header-rows: 1
+   :widths: 16 18 18 24
+
+   * - 指标
+     - ESP32-P4
+     - ESP32-S3
+     - 相对差异
+   * - SIG
+     - 1.7653
+     - 1.7677
+     - 0.136%
+   * - BAK
+     - 3.5185
+     - 3.5758
+     - 1.628%
+   * - OVL
+     - 1.4087
+     - 1.4172
+     - 0.604%
+
+三项相对差异的算术平均为 **0.789%**，且 S3 的三项分数均不低于 P4。测试使用 ESP32-S3 v0.1 @ 240 MHz、Octal PSRAM @ 80 MHz，以及 ESP32-P4 v3.1 @ 400 MHz、PSRAM @ 250 MHz；DNSMOS 使用官方 ``dnsmos_sig_bak_ovr.onnx`` 模型。
+
+以下数据集为 ``array_onemic_nnoise_20230608``，按亚马逊声学认证标准录制。
 
 .. list-table::
    :header-rows: 1

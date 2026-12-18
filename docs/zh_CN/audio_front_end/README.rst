@@ -266,7 +266,7 @@ MIMO 除单通道混音结果外，还提供 **每个分离声源** 的数据和
 - ``y``：从 ``+z`` 向下看，``+y`` 在 ``+x`` 逆时针 90 度。
 - ``z``：从下到上。平面阵列的 ``z`` 为 0。
 - 方位角从 ``+x`` 朝 ``+y`` 增加。0 度和 360 度是同一方向。DOA 的 ``doa_degrees`` 使用这个角度。
-- 每个 ``M`` 和 ``X`` 对应一项 ``PlaneCoord``，按这个顺序排列。``R`` 和 ``N`` 跳过。
+- 每个 ``M`` 和 ``X`` 对应一项 ``plane_coord_t``，按这个顺序排列。``R`` 和 ``N`` 跳过。
 - ``mic_coord[i]`` 是产生第 ``i`` 路有效通道的麦克风。交换两路音频时，必须同时交换对应坐标。
 
 从 ``+z`` 向下看：
@@ -288,7 +288,7 @@ MIMO 除单通道混音结果外，还提供 **每个分离声源** 的数据和
 .. code-block:: c
 
     /* +x 0 deg, +y 90 deg, -x 180 deg, -y 270 deg */
-    static const PlaneCoord mic_coord[] = {
+    static const plane_coord_t mic_coord[] = {
         { 0.05f,  0.00f, 0.0f}, /* M */
         { 0.00f,  0.05f, 0.0f}, /* X */
         {-0.05f,  0.00f, 0.0f}, /* M */
@@ -312,7 +312,7 @@ AFE 保留两路有效麦克风。它们的坐标是第 0 项（``+x``）和第 
 
     srmodel_list_t *models = esp_srmodel_init("model");
     /* +x 0 deg, +y 90 deg, -x 180 deg, -y 270 deg */
-    static const PlaneCoord mic_coord[] = {
+    static const plane_coord_t mic_coord[] = {
         { 0.05f,  0.00f, 0.0f},
         { 0.00f,  0.05f, 0.0f},
         {-0.05f,  0.00f, 0.0f},
@@ -471,7 +471,7 @@ MIMO 示例（需 VADNet；可按需改 ``mixer``）：
    void create_afe_task(srmodel_list_t *models)
    {
        /* 两颗麦在 x 轴上：+x 为 0 度，-x 为 180 度。 */
-       static const PlaneCoord mic_coord[] = {
+       static const plane_coord_t mic_coord[] = {
            { 0.02f, 0.0f, 0.0f},
            {-0.02f, 0.0f, 0.0f},
        };

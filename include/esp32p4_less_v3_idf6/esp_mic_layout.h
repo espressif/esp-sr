@@ -59,8 +59,8 @@
  * same direction.
  *
  * 2.2 Microphone Coordinate Type
- * Each microphone position is described by a `PlaneCoord` entry (x, y, z in
- * meters). When creating a DOA or GSC instance, pass a `PlaneCoord` array to
+ * Each microphone position is described by a `plane_coord_t` entry (x, y, z in
+ * meters). When creating a DOA or GSC instance, pass a `plane_coord_t` array to
  * the `mic_coord` parameter. Each array index maps directly to the audio
  * channel index:
  *
@@ -83,7 +83,7 @@ typedef struct {
     float x; /*!< Left to right, in meters (+x is 0 deg) */
     float y; /*!< Near to far, in meters (+y is 90 deg) */
     float z; /*!< Low to high, in meters (0 for coplanar arrays) */
-} PlaneCoord;
+} plane_coord_t;
 
 typedef struct {
     float rho;   /*!< Distance, in meters */

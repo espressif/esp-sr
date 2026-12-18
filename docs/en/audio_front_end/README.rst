@@ -266,7 +266,7 @@ Coordinates follow ``esp_mic_layout.h``:
 - ``y``: looking down from ``+z``, ``+y`` is 90 degrees counterclockwise from ``+x``.
 - ``z``: bottom to top. A planar array has ``z`` equal to 0.
 - Azimuth increases from ``+x`` toward ``+y``. 0 degrees and 360 degrees are the same direction. ``doa_degrees`` uses this angle.
-- Each ``M`` and ``X`` takes one ``PlaneCoord``, in that order. ``R`` and ``N`` are skipped.
+- Each ``M`` and ``X`` takes one ``plane_coord_t``, in that order. ``R`` and ``N`` are skipped.
 - ``mic_coord[i]`` is the microphone that produces active channel ``i``. If you swap two audio channels, swap their coordinates as well.
 
 Looking down from ``+z``:
@@ -288,7 +288,7 @@ A four-microphone cross, 0.05 m from the origin. ``"MXMXR"`` masks the microphon
 .. code-block:: c
 
     /* +x 0 deg, +y 90 deg, -x 180 deg, -y 270 deg */
-    static const PlaneCoord mic_coord[] = {
+    static const plane_coord_t mic_coord[] = {
         { 0.05f,  0.00f, 0.0f}, /* M */
         { 0.00f,  0.05f, 0.0f}, /* X */
         {-0.05f,  0.00f, 0.0f}, /* M */
@@ -312,7 +312,7 @@ Prefer ``afe_config_init_with_layout()`` so beamforming and DOA receive the micr
 
     srmodel_list_t *models = esp_srmodel_init("model");
     /* +x 0 deg, +y 90 deg, -x 180 deg, -y 270 deg */
-    static const PlaneCoord mic_coord[] = {
+    static const plane_coord_t mic_coord[] = {
         { 0.05f,  0.00f, 0.0f},
         { 0.00f,  0.05f, 0.0f},
         {-0.05f,  0.00f, 0.0f},
@@ -471,7 +471,7 @@ Basic Example
    void create_afe_task(srmodel_list_t *models)
    {
        /* Two microphones on the x axis: +x is 0 degrees, -x is 180 degrees. */
-       static const PlaneCoord mic_coord[] = {
+       static const plane_coord_t mic_coord[] = {
            { 0.02f, 0.0f, 0.0f},
            {-0.02f, 0.0f, 0.0f},
        };

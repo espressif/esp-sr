@@ -43,7 +43,7 @@ menu "ESP Speech Recognition"
     
         config SR_NSN_NSNET4
             bool "Deep noise suppression v4 (nsnet4, int16 GTCRN, PSRAM)"
-            depends on IDF_TARGET_ESP32S31 ||  IDF_TARGET_ESP32P4
+            depends on IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32S31 || IDF_TARGET_ESP32P4
     endchoice
 
     choice SR_VADN_MODEL_LOAD

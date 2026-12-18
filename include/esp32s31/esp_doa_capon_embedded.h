@@ -116,7 +116,7 @@ typedef struct esp_doa_capon_embedded_handle_t esp_doa_capon_embedded_handle_t;
  *
  * Example:
  * @code
- *   PlaneCoord mic_coords[4] = {
+ *   plane_coord_t mic_coords[4] = {
  *       { 0.05f, 0.0f, 0.0f}, {0.0f,  0.05f, 0.0f},
  *       {-0.05f, 0.0f, 0.0f}, {0.0f, -0.05f, 0.0f},
  *   };
@@ -124,7 +124,7 @@ typedef struct esp_doa_capon_embedded_handle_t esp_doa_capon_embedded_handle_t;
  *       esp_doa_capon_embedded_create(mic_coords, 4);
  * @endcode
  */
-esp_doa_capon_embedded_handle_t *esp_doa_capon_embedded_create(PlaneCoord *mic_coord, int mic_num);
+esp_doa_capon_embedded_handle_t *esp_doa_capon_embedded_create(plane_coord_t *mic_coord, int mic_num);
 
 /**
  * @brief Create DOA processor with a custom processing frequency band
@@ -151,7 +151,7 @@ esp_doa_capon_embedded_handle_t *esp_doa_capon_embedded_create(PlaneCoord *mic_c
  * Note: processing time scales linearly with the number of frequency bins.
  */
 esp_doa_capon_embedded_handle_t *esp_doa_capon_embedded_create_with_band(
-        PlaneCoord *mic_coord, int mic_num,
+        plane_coord_t *mic_coord, int mic_num,
         int low_freq, int high_freq, int freq_spacing);
 
 /**
