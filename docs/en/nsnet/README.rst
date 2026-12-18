@@ -8,7 +8,7 @@ NSNet is a deep-learning-based noise suppression model for low-power embedded MC
 Overview
 --------
 
-NSNet currently offers three models: **for maximum AI noise-suppression performance, use nsnet2; for a balance between noise reduction and speech distortion, use nsnet3; for the lowest CPU and internal-SRAM footprint on chips with a PIE coprocessor, use nsnet4.**
+NSNet currently offers three models: **for maximum AI noise-suppression performance, use nsnet2; for a balance between noise reduction and speech distortion, use nsnet3; for int16 inference accelerated by a PIE coprocessor or ESP32-S3 Xtensa SIMD, use nsnet4.**
 
 ``nsnet2`` is a quantized neural noise suppression model with the following features:
 
@@ -31,11 +31,11 @@ NSNet currently offers three models: **for maximum AI noise-suppression performa
 
 - Sample rate: 16 kHz, 16-bit PCM
 - Frame length: 512 samples (32 ms), frame shift: 256 samples (16 ms), same as nsnet3
-- ERB-based complex ratio mask (CRM): int16 fixed-point inference accelerated by the PIE coprocessor
-- Weights (about 194 KB) are loaded from the model partition, reside in PSRAM and are shared between instances; almost no internal SRAM is used
+- ERB-based complex ratio mask (CRM): int16 fixed-point inference accelerated by the PIE coprocessor on ESP32-P4/S31 and Xtensa SIMD on ESP32-S3
+- Weights (about 194 KB) are loaded from the model partition and shared between instances. Weights and per-instance state use PSRAM by default on ESP32-P4/S31/S3; ``SR_NSN_NSNET4_WEIGHTS_INTERNAL`` can move the shared weight block to internal SRAM
 - Single-channel processing only: there is no multi-channel shared-mask backend (``create_mc()`` / ``process_mc()`` are ``NULL``)
-- Supported chips: ESP32-P4 and ESP32-S31. ESP32-S3 is not supported yet
-- About 16% single-core CPU usage (measured on ESP32-P4 @ 400 MHz)
+- Supported chips: ESP32-P4, ESP32-S31 and ESP32-S3
+- About 16% single-core CPU usage on ESP32-P4 @ 400 MHz; see the ESP32-S3 measurements below for its configuration and CPU usage
 
 .. note::
 
@@ -105,7 +105,9 @@ nsnet3 ships its weights as a private binary in the ``model`` partition (``nsnet
 nsnet4 Weight Loading and Memory Placement
 ------------------------------------------
 
-nsnet4 ships its int16 weights as a private binary in the ``model`` partition (packaged and flashed when the ``SR_NSN_NSNET4`` Kconfig option is selected, ESP32-P4/S31 only). On the first instance's ``create()`` the weight block (about 184 KB, including the activation LUTs derived from the model file) is parsed, verified record by record and placed in one shared heap block, reference-counted across instances and freed on the last ``destroy()``. Per-instance state (streaming history and the frame scratch area) adds about 170 KB per instance. By default everything lives in **PSRAM** (about 350 KB for a single instance) and the internal-SRAM footprint is effectively zero; enabling ``SR_NSN_NSNET4_WEIGHTS_INTERNAL`` moves the shared weight block into internal SRAM for about 15-20% faster inference in multi-instance pipelines such as nn_beamforming_v2.
+nsnet4 ships its int16 weights as a private binary in the ``model`` partition (packaged and flashed when the ``SR_NSN_NSNET4`` Kconfig option is selected on ESP32-P4/S31/S3). On the first instance's ``create()`` the weight block (about 184 KB, including the activation LUTs derived from the model file) is parsed, verified record by record and placed in one shared heap block, reference-counted across instances and freed on the last ``destroy()``. Per-instance state (streaming history and the frame scratch area) adds about 170 KB per instance.
+
+On ESP32-P4/S31/S3, everything lives in **PSRAM** by default. On ESP32-S3, the optimized default configuration uses 360052 bytes of PSRAM and 64 bytes of internal heap for one instance. Enabling ``SR_NSN_NSNET4_WEIGHTS_INTERNAL`` moves the shared 188736-byte weight block into internal SRAM; this is a library-build setting, so an application using the prebuilt library cannot change the placement through its own Kconfig. On ESP32-P4/S31, one instance uses about 350 KB of PSRAM with effectively zero internal-SRAM usage; internal weights can also improve inference speed in multi-instance pipelines such as nn_beamforming_v2.
 
 Examples
 --------
@@ -124,9 +126,9 @@ The ``examples/nsnet`` application demonstrates both interfaces:
 Resource Consumption
 --------------------
 
-``nsnet3`` and ``nsnet4`` do not support ESP32-S3 yet. The ESP32-S3 numbers below are ``nsnet2`` only.
+``nsnet3`` does not support ESP32-S3 yet. The ESP32-S3 numbers below cover ``nsnet2`` and ``nsnet4``.
 
-Measured on ESP32-S3 v0.1 @ 240 MHz, Octal PSRAM 8 MB @ 80 MHz (``nsnet2``, 32 ms frame shift, flash @ 80 MHz):
+Measured on ESP32-S3 v0.1 @ 240 MHz, Octal PSRAM 8 MB @ 80 MHz (flash @ 80 MHz):
 
 .. list-table::
    :header-rows: 1
@@ -150,12 +152,19 @@ Measured on ESP32-S3 v0.1 @ 240 MHz, Octal PSRAM 8 MB @ 80 MHz (``nsnet2``, 32 m
      - 423.7
      - 11412
      - 35.66
+   * - nsnet4 (16 ms, default PSRAM weights)
+     - 1
+     - 0.1
+     - 351.6
+     - 10758
+     - 67.24
 
 .. note::
 
    - Test conditions: ESP32-S3 v0.1 @ 240 MHz, 32 KB instruction cache, 64 KB data cache, 64 B data-cache line. Octal PSRAM 8 MB @ 80 MHz.
-   - Memory is the heap taken by ``create()`` or ``create_mc()`` and does not include the PCM buffer. CPU usage is the average ``process()`` time divided by the 32 ms frame shift. The first 20 frames are dropped, and the following frames are averaged.
-   - On ESP32-S3, ``examples/nsnet4`` can select ``nsnet2`` only. ``nsnet3`` and ``nsnet4`` do not support this chip yet.
+   - Memory is the heap taken by ``create()`` or ``create_mc()`` and does not include the PCM buffer. CPU usage is the average ``process()`` time divided by the model's frame shift. The first 20 frames are dropped, and the following frames are averaged.
+   - The default PSRAM configuration uses 360052 bytes of PSRAM and 64 bytes of internal heap. The streaming example adds its own audio buffers in PSRAM. The loaded model is ``nsnet4``.
+   - The measurements process all 1746 frames of the 27.92-second ``Pub.wav`` fixture; two final runs are bit-identical. The optimized Unity result is 65.8%, down from 80.7% before optimization. Full-audio CPU falls from 82.41% to 67.24%, an 18.4% reduction in processing time.
 
 Measured on ESP32-P4 @ 400 MHz (OCT PSRAM @ 250 MHz, flash @ 80 MHz):
 
@@ -259,7 +268,32 @@ Measured on ESP32-S31 @ 320 MHz, OCT PSRAM @ 250 MHz (nsnet3, 16 ms frame shift,
 DNSMOS
 ------
 
-The set is ``array_onemic_nnoise_20230608``, recorded to the Amazon acoustic certification standard.
+ESP32-S3 and ESP32-P4 processed the same 16 kHz mono ``Pub.wav`` (446797 samples, 27.92 seconds). Two S3 runs produced bit-identical audio. DNSMOS scores and relative differences against the P4 output were:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 16 18 18 24
+
+   * - Metric
+     - ESP32-P4
+     - ESP32-S3
+     - Relative difference
+   * - SIG
+     - 1.7653
+     - 1.7677
+     - 0.136%
+   * - BAK
+     - 3.5185
+     - 3.5758
+     - 1.628%
+   * - OVL
+     - 1.4087
+     - 1.4172
+     - 0.604%
+
+The arithmetic mean of the three relative differences is **0.789%**, and all three S3 scores are greater than or equal to the corresponding P4 scores. The test uses ESP32-S3 v0.1 @ 240 MHz with Octal PSRAM @ 80 MHz, ESP32-P4 v3.1 @ 400 MHz with PSRAM @ 250 MHz, and the official ``dnsmos_sig_bak_ovr.onnx`` model.
+
+The following set is ``array_onemic_nnoise_20230608``, recorded to the Amazon acoustic certification standard.
 
 .. list-table::
    :header-rows: 1

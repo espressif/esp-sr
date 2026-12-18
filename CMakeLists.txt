@@ -135,7 +135,7 @@ if(("${IDF_TARGET}" STREQUAL "esp32s3") OR ("${IDF_TARGET}" STREQUAL "esp32p4") 
     endif()
 
     # libnsnet4.a only exists on targets whose libnsnet.a references esp_nsnet4
-    # (esp32p4* / esp32s31).
+    # (esp32s3 / esp32p4* / esp32s31).
     set(nsnet4_lib_path "${CMAKE_CURRENT_SOURCE_DIR}/lib/${TARGET_LIB_PATH}/libnsnet4.a")
     if(EXISTS "${nsnet4_lib_path}")
         add_prebuilt_library(nsnet4 "${nsnet4_lib_path}" PRIV_REQUIRES ${COMPONENT_NAME})

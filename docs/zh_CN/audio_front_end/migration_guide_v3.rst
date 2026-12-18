@@ -90,7 +90,7 @@ V3 的波束和 DOA 使用阵列几何。``afe_config_init()`` 不会填写坐�
 .. code-block:: c
 
    /* +x 0 deg, +y 90 deg, -x 180 deg, -y 270 deg */
-   static const PlaneCoord mic_coord[] = {
+   static const plane_coord_t mic_coord[] = {
        { 0.05f,  0.00f, 0.0f},
        { 0.00f,  0.05f, 0.0f},
        {-0.05f,  0.00f, 0.0f},

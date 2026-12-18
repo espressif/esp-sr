@@ -54,7 +54,7 @@ typedef struct gsc_handle_t gsc_handle_t;
  * @return Initialized gsc_handle_t object pointer, NULL on invalid parameters
  *         or allocation failure
  */
-gsc_handle_t *esp_gsc_create(PlaneCoord *mic_coord, int mic_num);
+gsc_handle_t *esp_gsc_create(plane_coord_t *mic_coord, int mic_num);
 
 /**
  * @brief Release all allocated resources

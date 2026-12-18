@@ -35,7 +35,7 @@ GSC 模块具有以下特点：
       #include "esp_gsc.h"
 
       /* 4 麦均匀圆阵，半径 5 cm；第 i 个麦克风位于 i*90 度方向 */
-      PlaneCoord mic_coords[4] = {
+      plane_coord_t mic_coords[4] = {
           { 0.05f, 0.0f, 0.0f},
           { 0.0f,  0.05f, 0.0f},
           {-0.05f, 0.0f, 0.0f},

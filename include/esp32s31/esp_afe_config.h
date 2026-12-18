@@ -66,7 +66,7 @@ typedef struct {
     int ref_num;           // playback reference channel number
     uint8_t *ref_ids;      // playback reference channel indices
     int sample_rate;       // sample rate of audio
-    PlaneCoord *mic_coord; // microphone coordinates in meters, one entry per selected microphone channel
+    plane_coord_t *mic_coord; // microphone coordinates in meters, one entry per selected microphone channel
 } afe_pcm_config_t;
 
 /**
@@ -90,7 +90,7 @@ typedef struct {
  */
 typedef struct {
     const char *input_format;    // Channel format string ('M': active mic, 'X': masked mic, 'R': playback ref, 'N': unused)
-    const PlaneCoord *mic_coord; // Physical microphone coordinates in meters, ordered as ('M' and 'X') slots in input_format
+    const plane_coord_t *mic_coord; // Physical microphone coordinates in meters, ordered as ('M' and 'X') slots in input_format
 } afe_input_layout_t;
 
 typedef enum {

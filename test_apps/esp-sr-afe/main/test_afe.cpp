@@ -35,16 +35,16 @@ static int detect_cnt = 0;
 static int fetch_task_flag = 0;
 
 /* Linear arrays on the x axis, 0.035 m spacing (matches AFE docs resource tables). */
-static const PlaneCoord s_mic_coord_2ch[] = {
+static const plane_coord_t s_mic_coord_2ch[] = {
     {-0.0175f, 0.0f, 0.0f},
     {0.0175f, 0.0f, 0.0f},
 };
-static const PlaneCoord s_mic_coord_3ch[] = {
+static const plane_coord_t s_mic_coord_3ch[] = {
     {-0.035f, 0.0f, 0.0f},
     {0.0f, 0.0f, 0.0f},
     {0.035f, 0.0f, 0.0f},
 };
-static const PlaneCoord s_mic_coord_4ch[] = {
+static const plane_coord_t s_mic_coord_4ch[] = {
     {-0.0525f, 0.0f, 0.0f},
     {-0.0175f, 0.0f, 0.0f},
     {0.0175f, 0.0f, 0.0f},
@@ -76,7 +76,7 @@ static int count_phys_mics(const char *input_format)
     return n;
 }
 
-static const PlaneCoord *mic_coord_for_count(int phys_mics)
+static const plane_coord_t *mic_coord_for_count(int phys_mics)
 {
     switch (phys_mics) {
     case 2:
@@ -103,7 +103,7 @@ static afe_config_t *make_afe_config(const char *input_format,
     const int phys_mics = count_phys_mics(input_format);
 
     if (phys_mics >= 2) {
-        const PlaneCoord *mic_coord = mic_coord_for_count(phys_mics);
+        const plane_coord_t *mic_coord = mic_coord_for_count(phys_mics);
         TEST_ASSERT_NOT_NULL_MESSAGE(mic_coord, "unsupported microphone count (support 1~4)");
         afe_input_layout_t layout = {
             .input_format = input_format,

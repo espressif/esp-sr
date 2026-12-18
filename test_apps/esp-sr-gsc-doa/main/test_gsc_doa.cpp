@@ -35,7 +35,7 @@
 #define PROCESS_FRAMES    200
 
 /* Mic i sits at i*90 degrees */
-static PlaneCoord g_mic_coords[MIC_NUM] = {
+static plane_coord_t g_mic_coords[MIC_NUM] = {
     { MIC_RADIUS, 0.0f, 0.0f},
     {0.0f,  MIC_RADIUS, 0.0f},
     {-MIC_RADIUS, 0.0f, 0.0f},

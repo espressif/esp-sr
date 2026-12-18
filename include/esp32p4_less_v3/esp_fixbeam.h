@@ -50,7 +50,7 @@ typedef enum {
  * @return A FixBeam handle, or NULL for invalid arguments or allocation
  *         failure.
  */
-fixbeam_handle_t *esp_fixbeam_create(PlaneCoord *mic_coord,
+fixbeam_handle_t *esp_fixbeam_create(plane_coord_t *mic_coord,
                                      int mic_num,
                                      esp_fixbeam_output_beam_t output_beam);
 

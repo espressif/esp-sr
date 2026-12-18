@@ -93,7 +93,7 @@ Minimal Example
 
    #include "esp_fixbeam.h"
 
-   PlaneCoord mic_coord[ESP_FIXBEAM_MIC_NUM] = {
+   plane_coord_t mic_coord[ESP_FIXBEAM_MIC_NUM] = {
        { 0.0493235491f,  0.0f,          0.0f},
        { 0.0010605989f,  0.0493121449f, 0.0f},
        {-0.0493235491f,  0.0f,          0.0f},

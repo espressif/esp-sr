@@ -35,7 +35,7 @@ The header file is :project_file:`include/esp32p4/esp_gsc.h`.
       #include "esp_gsc.h"
 
       /* 4-mic uniform circular array, radius 5 cm; mic i sits at i*90 degrees */
-      PlaneCoord mic_coords[4] = {
+      plane_coord_t mic_coords[4] = {
           { 0.05f, 0.0f, 0.0f},
           { 0.0f,  0.05f, 0.0f},
           {-0.05f, 0.0f, 0.0f},

@@ -38,7 +38,7 @@ ESP-SR DOA（Direction of Arrival，声源定向）模块用于估计声源相�
       #include "esp_doa_capon_embedded.h"
 
       /* 4 麦均匀圆阵，半径 5 cm；第 i 个麦克风位于 i*90 度方向 */
-      PlaneCoord mic_coords[4] = {
+      plane_coord_t mic_coords[4] = {
           { 0.05f, 0.0f, 0.0f},
           { 0.0f,  0.05f, 0.0f},
           {-0.05f, 0.0f, 0.0f},
