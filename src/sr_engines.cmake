@@ -135,41 +135,29 @@ function(esp_sr_vadnet_link_engines source)
     endif()
 endfunction()
 
-# Algorithmic AEC engines (SR_AEC, VCAEC, DR_AEC) are enabled by default under
-# CONFIG_SR_AEC_ENABLE and controlled by CONFIG_SR_AEC_SR / _VC / _DR.
-# Neural AEC engines (CONFIG_SR_AECN_AECNET<N>, external aecnet<N> models, or
-# CONFIG_MODEL_IN_SDCARD) are also gated by CONFIG_SR_AEC_ENABLE so disabling it
-# excludes every AEC engine from the firmware.
+# Algorithmic AEC engines (SR_AEC, and VCAEC / DR_AEC on NN targets) are linked
+# by default. Neural AEC engines (CONFIG_SR_AECN_AECNET<N>, external aecnet<N>
+# models, or CONFIG_MODEL_IN_SDCARD) are linked only when selected.
 function(esp_sr_aec_link_engines source)
     set(available SR_AEC)
+    set(engines SR_AEC)
     if(IDF_TARGET IN_LIST _esp_sr_nn_targets)
         list(APPEND available VCAEC DR_AEC AECNET1)
+        list(APPEND engines VCAEC DR_AEC)
     endif()
 
-    set(engines "")
-    if(CONFIG_SR_AEC_ENABLE)
-        if(CONFIG_SR_AEC_SR)
-            list(APPEND engines SR_AEC)
+    if(CONFIG_MODEL_IN_SDCARD)
+        if(IDF_TARGET IN_LIST _esp_sr_nn_targets)
+            list(APPEND engines AECNET1)
         endif()
-        if(CONFIG_SR_AEC_VC)
-            list(APPEND engines VCAEC)
-        endif()
-        if(CONFIG_SR_AEC_DR)
-            list(APPEND engines DR_AEC)
-        endif()
-        if(CONFIG_MODEL_IN_SDCARD)
-            if(IDF_TARGET IN_LIST _esp_sr_nn_targets)
-                list(APPEND engines AECNET1)
+    else()
+        _esp_sr_packed_models(models SR_AECN_)
+        foreach(model IN LISTS models)
+            if(model MATCHES "^aecnet[0-9]+$")
+                string(TOUPPER "${model}" engine)
+                list(APPEND engines ${engine})
             endif()
-        else()
-            _esp_sr_packed_models(models SR_AECN_)
-            foreach(model IN LISTS models)
-                if(model MATCHES "^aecnet[0-9]+$")
-                    string(TOUPPER "${model}" engine)
-                    list(APPEND engines ${engine})
-                endif()
-            endforeach()
-        endif()
+        endforeach()
     endif()
 
     set(selected "")

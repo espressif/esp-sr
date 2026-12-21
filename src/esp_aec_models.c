@@ -39,8 +39,7 @@ const esp_aec_iface_t *esp_aec_handle_from_mode(aec_mode_t mode)
 #if ESP_SR_AEC_LINK_SR_AEC
         return &esp_aec_sr_s16;
 #else
-        ESP_LOGE(TAG, "%s: SR_AEC engine is not linked, enable CONFIG_SR_AEC_SR in menuconfig",
-                 aec_get_mode_string(mode));
+        ESP_LOGE(TAG, "%s: SR_AEC engine is not linked", aec_get_mode_string(mode));
         return NULL;
 #endif
     case AEC_MODE_SR_HIGH_PERF:
@@ -48,8 +47,7 @@ const esp_aec_iface_t *esp_aec_handle_from_mode(aec_mode_t mode)
 #if ESP_SR_AEC_LINK_SR_AEC
         return &esp_aec_sr_f32;
 #else
-        ESP_LOGE(TAG, "%s: SR_AEC engine is not linked, enable CONFIG_SR_AEC_SR in menuconfig",
-                 aec_get_mode_string(mode));
+        ESP_LOGE(TAG, "%s: SR_AEC engine is not linked", aec_get_mode_string(mode));
         return NULL;
 #endif
     case AEC_MODE_VOIP_LOW_COST:
@@ -57,8 +55,7 @@ const esp_aec_iface_t *esp_aec_handle_from_mode(aec_mode_t mode)
 #if ESP_SR_AEC_LINK_VCAEC
         return &esp_aec_vc;
 #else
-        ESP_LOGE(TAG, "%s: VCAEC engine is not linked, enable CONFIG_SR_AEC_VC in menuconfig",
-                 aec_get_mode_string(mode));
+        ESP_LOGE(TAG, "%s: VCAEC engine is not linked", aec_get_mode_string(mode));
         return NULL;
 #endif
     case AEC_MODE_DR_LOW_COST:
@@ -66,8 +63,7 @@ const esp_aec_iface_t *esp_aec_handle_from_mode(aec_mode_t mode)
 #if ESP_SR_AEC_LINK_DR_AEC
         return &esp_aec_diag_dr;
 #else
-        ESP_LOGE(TAG, "%s: DR_AEC engine is not linked, enable CONFIG_SR_AEC_DR in menuconfig",
-                 aec_get_mode_string(mode));
+        ESP_LOGE(TAG, "%s: DR_AEC engine is not linked", aec_get_mode_string(mode));
         return NULL;
 #endif
     case AEC_MODE_AECNET1:
@@ -96,8 +92,7 @@ const esp_aec_iface_t *esp_aec_handle_from_mode(aec_mode_t mode)
 #if ESP_SR_AEC_LINK_SR_AEC
         return &esp_aec_sr_s32;
 #else
-        ESP_LOGE(TAG, "%s: SR_AEC engine is not linked, enable CONFIG_SR_AEC_SR in menuconfig",
-                 aec_get_mode_string(mode));
+        ESP_LOGE(TAG, "%s: SR_AEC engine is not linked", aec_get_mode_string(mode));
         return NULL;
 #endif
     default:

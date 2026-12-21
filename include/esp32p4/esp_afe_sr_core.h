@@ -24,15 +24,6 @@ typedef enum {
 } afe_se_type_t;
 
 typedef struct {
-    uint64_t total_us;
-    uint64_t max_us;
-    uint32_t count;
-    uint64_t cum_total_us;
-    uint64_t cum_max_us;
-    uint32_t cum_count;
-} afe_time_stats_t;
-
-typedef struct {
     size_t internal_bytes;
     size_t psram_bytes;
 } afe_mem_stats_t;
@@ -48,7 +39,6 @@ typedef struct {
 struct esp_afe_sr_data_t {
     const char *version;
     bool is_1mic;
-    bool enable_time_stats;
 
     // Optional hooks for pipeline-specific state (e.g., DR+AEC, OnlineWPE, custom beamformers)
     void *pipeline_priv;
@@ -127,13 +117,7 @@ struct esp_afe_sr_data_t {
     dl_convq_queue_t *mfcc_cq; // used to share mfcc data between vadnet and wakenet
     afe_fetch_result_t *fetch_result;
 
-    // Optional profiling stats
-    afe_time_stats_t feed_time_stats;
-    afe_time_stats_t fetch_time_stats;
-    afe_time_stats_t aec_time_stats;
-    afe_time_stats_t bss_time_stats;
-    afe_time_stats_t vad_time_stats;
-    afe_time_stats_t wakenet_time_stats;
+    // Optional memory profiling stats
     afe_mem_stats_t total_mem_stats;
     afe_mem_stats_t aec_mem_stats;
     afe_mem_stats_t bss_mem_stats;
@@ -209,12 +193,6 @@ wakenet_state_t afe_sr_stage_wn_run_1mic(esp_afe_sr_data_t *afe);
 wakenet_state_t afe_sr_stage_wn_run_multimic(esp_afe_sr_data_t *afe);
 float afe_sr_stage_vad_energy(esp_afe_sr_data_t *afe);
 void afe_sr_stage_fetch_out(esp_afe_sr_data_t *afe, vad_state_t res_vad);
-
-void afe_sr_update_time_stats(afe_time_stats_t *stats,
-                              const char *name,
-                              uint64_t elapsed_us,
-                              int frame_size,
-                              int sample_rate);
 
 /* ============================================================================
  * 4. Shared Runtime Control, Query & Lifecycle Functions
