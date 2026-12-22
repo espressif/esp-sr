@@ -1,5 +1,6 @@
 #pragma once
 #include "esp_aec.h"
+#include "esp_aec_models.h"
 #include "esp_agc.h"
 #include "esp_nsn_models.h"
 #include "esp_vad.h"

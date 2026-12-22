@@ -60,7 +60,7 @@ MISO audio order:
 
 One microphone skips BSS. Application code still reads ``result->data`` as one channel.
 
-Select the MIMO path with ``AFE_TYPE_MIMO`` when you want stronger multi-mic enhancement and a channel mixer (``mixer``: VAD only, or VAD + WakeNet). It requires a VADNet model and defaults to DR AEC. Without WakeNet, the mixer falls back to VAD. Data-flow figures are in :doc:`AFE <README>`.
+Select the MIMO path with ``AFE_TYPE_MIMO`` when you want stronger multi-mic enhancement and a channel mixer (``mixer``: VAD only, or VAD + WakeNet). It requires a VADNet model and only supports DR AEC (any other configured ``aec_mode`` is switched to DR AEC during initialization, and feed always runs linear AEC). Without WakeNet, the mixer falls back to VAD. Data-flow figures are in :doc:`AFE <README>`.
 
 
 Pass the microphone layout

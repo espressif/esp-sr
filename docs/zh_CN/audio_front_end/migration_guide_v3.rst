@@ -60,7 +60,7 @@ MISO 的音频顺序：
 
 单麦跳过 BSS。应用仍然把 ``result->data`` 当作一路音频读取。
 
-需要更强多麦增强和通道选择时，用 ``AFE_TYPE_MIMO`` 选择 MIMO（``mixer``：仅 VAD，或 VAD + WakeNet）。必须配置 VADNet，AEC 默认是 DR AEC。未启用 WakeNet 时混音器回退为 VAD。数据流图见 :doc:`AFE <README>`。
+需要更强多麦增强和通道选择时，用 ``AFE_TYPE_MIMO`` 选择 MIMO（``mixer``：仅 VAD，或 VAD + WakeNet）。必须配置 VADNet，且 AEC 仅支持 DR AEC（初始化时其他 ``aec_mode`` 会自动切换为 DR AEC，Feed 阶段始终执行线性 AEC）。未启用 WakeNet 时混音器回退为 VAD。数据流图见 :doc:`AFE <README>`。
 
 
 传入麦克风布局

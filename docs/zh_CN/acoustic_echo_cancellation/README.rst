@@ -17,27 +17,433 @@ ESP-SR AEC（Acoustic Echo Cancellation）模块提供高性能声学回声消�
    * - 应用场景
      - 模式
      - 说明
-   * - 语音识别 (SR)
-     - ``AEC_MODE_SR_LOW_COST``, ``AEC_MODE_SR_HIGH_PERF``
-     - 用于唤醒词识别的线性 AEC。V3.1 弃用，请改用 FD。
-   * - 语音通话 (VC)
-     - ``AEC_MODE_VOIP_LOW_COST``, ``AEC_MODE_VOIP_HIGH_PERF``
-     - 8 kHz / 16 kHz 通话 AEC。V3.1 弃用，请改用 FD。
    * - 全双工对话 (FD)
      - ``AEC_MODE_FD_LOW_COST``, ``AEC_MODE_FD_HIGH_PERF``
      - 线性滤波加非线性残留回声抑制。全双工对话的默认选择。
    * - 远场 (DRAEC)
      - ``AEC_MODE_DR_LOW_COST``, ``AEC_MODE_DR_HIGH_PERF``
-     - 单麦或多麦都可以，同时做回声消除和去混响。房间混响影响识别时使用，包括只有一个麦克风的产品。``AFE_TYPE_FAR_FIELD`` 和 ``AFE_TYPE_MIMO`` 选用这组 AEC。
-   * - 残留回声，神经网络 (AECNET)
+     - 单麦或多麦线性回声消除与去混响（不含非线性处理）。``AFE_TYPE_FAR_FIELD`` 和 ``AFE_TYPE_MIMO`` 选用这组 AEC，建议配合 AECNET1 或 BSS 使用。
+   * - 残留回声，神经网络 (AECNET1)
      - ``AEC_MODE_AECNET1``
-     - 先由 DRAEC 做线性消除，再用神经网络抑制剩余回声。播放声较大、DRAEC 之后仍能听到回声时使用。
+     - 先由 DRAEC 做线性消除，再用神经网络抑制剩余回声并自带降噪能力。播放声较大、DRAEC 之后仍能听到回声时使用。
+   * - 语音识别 (SR)
+     - ``AEC_MODE_SR_LOW_COST``, ``AEC_MODE_SR_HIGH_PERF``
+     - 用于唤醒词识别的线性 AEC。**不再支持，会在后续 v3.1 版本后删除**，请改用 FD。
+   * - 语音通话 (VC)
+     - ``AEC_MODE_VOIP_LOW_COST``, ``AEC_MODE_VOIP_HIGH_PERF``
+     - 8 kHz / 16 kHz 通话 AEC。**不再支持，会在后续 v3.1 版本后删除**，请改用 FD。
 
 .. note::
 
    一般全双工产品使用 ``AEC_MODE_FD_LOW_COST``。
-   单麦或多麦的远场识别使用 DRAEC。
-   DRAEC 之后残留回声仍然明显时使用 AECNET。
+   DR AEC（DRAEC）是纯线性 AEC，不包含非线性处理，不适合单独使用；建议配合 **AECNET1**\ （``AFE_TYPE_FAR_FIELD``）或 **BSS**\ （``AFE_TYPE_MIMO``）一起使用。
+
+音频测试
+--------
+
+以下示例基于同一组远端与近端录音（16 kHz、单声道、16-bit PCM），在未开启其他前端算法的条件下对比 **FD AEC**、**DR AEC** 与 **AECNET1** 的回声消除效果。
+
+.. note::
+
+   **DR AEC**\ （``AEC_MODE_DR_LOW_COST`` / ``AEC_MODE_DR_HIGH_PERF``）是一种\ **线性 AEC（linear AEC）**\ ，不包含非线性处理（NLP），不适合单独使用。建议配合 **AECNET1**\ （``AFE_TYPE_FAR_FIELD``）或 **BSS**\ （``AFE_TYPE_MIMO``）一起使用。
+
+.. only:: html
+
+   .. raw:: html
+
+      <style>
+      .aec-demo-hint {
+        font-size: 0.9em;
+        color: #5c6b7a;
+        margin: 0 0 12px 0;
+      }
+      .aec-demo-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin: 12px 0 20px 0;
+      }
+      .aec-audio-card {
+        border: 1px solid #d9dee5;
+        border-radius: 8px;
+        background: #fafbfc;
+        padding: 12px 14px 10px 14px;
+      }
+      .aec-card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .aec-card-title {
+        font-weight: 600;
+        color: #172b4d;
+        font-size: 0.98em;
+      }
+      .aec-card-desc {
+        color: #4b5563;
+        font-size: 0.88em;
+        margin-left: 8px;
+      }
+      .aec-card-dl {
+        font-size: 0.84em;
+        white-space: nowrap;
+      }
+      .aec-spec-row {
+        display: flex;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .aec-spec-yaxis {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-family: monospace;
+        font-size: 10px;
+        line-height: 1;
+        color: #667085;
+        text-align: right;
+        min-width: 34px;
+        padding: 2px 0;
+        user-select: none;
+      }
+      .aec-spec-main {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .aec-spec-viewport {
+        position: relative;
+        width: 100%;
+        height: 92px;
+        border-radius: 4px;
+        overflow: hidden;
+        cursor: pointer;
+        background: #0b0712;
+        user-select: none;
+      }
+      .aec-spec-viewport img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: fill;
+        pointer-events: none;
+        margin: 0 !important;
+        max-width: none !important;
+      }
+      .aec-playhead {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0%;
+        width: 2px;
+        background: #38bdf8;
+        box-shadow: 0 0 4px rgba(56, 189, 248, 0.95);
+        pointer-events: none;
+        opacity: 0;
+        transform: translateX(-1px);
+      }
+      .aec-playhead.is-active {
+        opacity: 1;
+      }
+      .aec-hoverline {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0%;
+        width: 1px;
+        border-left: 1px dashed rgba(255, 255, 255, 0.8);
+        pointer-events: none;
+        opacity: 0;
+      }
+      .aec-hover-time {
+        position: absolute;
+        top: 4px;
+        left: 0%;
+        transform: translateX(-50%);
+        background: rgba(15, 23, 42, 0.85);
+        color: #f8fafc;
+        font-family: monospace;
+        font-size: 10px;
+        padding: 1px 5px;
+        border-radius: 3px;
+        pointer-events: none;
+        opacity: 0;
+        white-space: nowrap;
+      }
+      .aec-spec-viewport:hover .aec-hoverline,
+      .aec-spec-viewport:hover .aec-hover-time {
+        opacity: 1;
+      }
+      .aec-spec-xaxis {
+        position: relative;
+        height: 15px;
+        margin-top: 3px;
+        font-family: monospace;
+        font-size: 10px;
+        color: #667085;
+        user-select: none;
+      }
+      .aec-spec-xaxis span {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+      }
+      .aec-spec-xaxis span:first-child {
+        transform: translateX(0);
+      }
+      .aec-card-audio {
+        width: 100%;
+        height: 36px;
+        margin-top: 6px;
+        display: block;
+      }
+      </style>
+
+      <p class="aec-demo-hint">点击频谱图任意位置可直接跳转并播放。所有频谱图采用统一频率范围（0–8 kHz）与幅度色标（−95 至 −20 dBFS）。</p>
+
+      <div class="aec-demo-list" id="aec-demo-list">
+        <div class="aec-audio-card" data-duration="53.246">
+          <div class="aec-card-header">
+            <div><span class="aec-card-title">远端参考信号</span><span class="aec-card-desc">扬声器播放参考信号（<code>aec_in_far.wav</code>）</span></div>
+            <a class="aec-card-dl" href="../_static/aec_in_far.wav" download="aec_in_far.wav">下载 WAV</a>
+          </div>
+          <div class="aec-spec-row">
+            <div class="aec-spec-yaxis"><span>8 kHz</span><span>4 kHz</span><span>0 kHz</span></div>
+            <div class="aec-spec-main">
+              <div class="aec-spec-viewport" title="点击跳转并播放">
+                <img src="../_static/aec_spec_in_far.png" alt="aec_in_far.wav 频谱图" draggable="false" />
+                <div class="aec-playhead"></div>
+                <div class="aec-hoverline"></div>
+                <div class="aec-hover-time">0:00.0</div>
+              </div>
+              <div class="aec-spec-xaxis">
+                <span style="left:0%">0s</span><span style="left:18.78%">10s</span><span style="left:37.56%">20s</span><span style="left:56.34%">30s</span><span style="left:75.12%">40s</span><span style="left:93.90%">50s</span>
+              </div>
+            </div>
+          </div>
+          <audio class="aec-card-audio" controls preload="none" src="../_static/aec_in_far.wav"></audio>
+        </div>
+
+        <div class="aec-audio-card" data-duration="53.246">
+          <div class="aec-card-header">
+            <div><span class="aec-card-title">近端麦克风信号</span><span class="aec-card-desc">麦克风采集含回声的信号（<code>aec_in_near.wav</code>）</span></div>
+            <a class="aec-card-dl" href="../_static/aec_in_near.wav" download="aec_in_near.wav">下载 WAV</a>
+          </div>
+          <div class="aec-spec-row">
+            <div class="aec-spec-yaxis"><span>8 kHz</span><span>4 kHz</span><span>0 kHz</span></div>
+            <div class="aec-spec-main">
+              <div class="aec-spec-viewport" title="点击跳转并播放">
+                <img src="../_static/aec_spec_in_near.png" alt="aec_in_near.wav 频谱图" draggable="false" />
+                <div class="aec-playhead"></div>
+                <div class="aec-hoverline"></div>
+                <div class="aec-hover-time">0:00.0</div>
+              </div>
+              <div class="aec-spec-xaxis">
+                <span style="left:0%">0s</span><span style="left:18.78%">10s</span><span style="left:37.56%">20s</span><span style="left:56.34%">30s</span><span style="left:75.12%">40s</span><span style="left:93.90%">50s</span>
+              </div>
+            </div>
+          </div>
+          <audio class="aec-card-audio" controls preload="none" src="../_static/aec_in_near.wav"></audio>
+        </div>
+
+        <div class="aec-audio-card" data-duration="53.216">
+          <div class="aec-card-header">
+            <div><span class="aec-card-title">FD AEC</span><span class="aec-card-desc">全双工 AEC 输出结果（<code>aec_test_fd.wav</code>）</span></div>
+            <a class="aec-card-dl" href="../_static/aec_test_fd.wav" download="aec_test_fd.wav">下载 WAV</a>
+          </div>
+          <div class="aec-spec-row">
+            <div class="aec-spec-yaxis"><span>8 kHz</span><span>4 kHz</span><span>0 kHz</span></div>
+            <div class="aec-spec-main">
+              <div class="aec-spec-viewport" title="点击跳转并播放">
+                <img src="../_static/aec_spec_fd.png" alt="aec_test_fd.wav 频谱图" draggable="false" />
+                <div class="aec-playhead"></div>
+                <div class="aec-hoverline"></div>
+                <div class="aec-hover-time">0:00.0</div>
+              </div>
+              <div class="aec-spec-xaxis">
+                <span style="left:0%">0s</span><span style="left:18.79%">10s</span><span style="left:37.58%">20s</span><span style="left:56.37%">30s</span><span style="left:75.17%">40s</span><span style="left:93.96%">50s</span>
+              </div>
+            </div>
+          </div>
+          <audio class="aec-card-audio" controls preload="none" src="../_static/aec_test_fd.wav"></audio>
+        </div>
+
+        <div class="aec-audio-card" data-duration="53.216">
+          <div class="aec-card-header">
+            <div><span class="aec-card-title">DR AEC</span><span class="aec-card-desc">去混响线性 AEC 输出结果（<code>aec_test_dr.wav</code>）</span></div>
+            <a class="aec-card-dl" href="../_static/aec_test_dr.wav" download="aec_test_dr.wav">下载 WAV</a>
+          </div>
+          <div class="aec-spec-row">
+            <div class="aec-spec-yaxis"><span>8 kHz</span><span>4 kHz</span><span>0 kHz</span></div>
+            <div class="aec-spec-main">
+              <div class="aec-spec-viewport" title="点击跳转并播放">
+                <img src="../_static/aec_spec_dr.png" alt="aec_test_dr.wav 频谱图" draggable="false" />
+                <div class="aec-playhead"></div>
+                <div class="aec-hoverline"></div>
+                <div class="aec-hover-time">0:00.0</div>
+              </div>
+              <div class="aec-spec-xaxis">
+                <span style="left:0%">0s</span><span style="left:18.79%">10s</span><span style="left:37.58%">20s</span><span style="left:56.37%">30s</span><span style="left:75.17%">40s</span><span style="left:93.96%">50s</span>
+              </div>
+            </div>
+          </div>
+          <audio class="aec-card-audio" controls preload="none" src="../_static/aec_test_dr.wav"></audio>
+        </div>
+
+        <div class="aec-audio-card" data-duration="53.184">
+          <div class="aec-card-header">
+            <div><span class="aec-card-title">AECNET1</span><span class="aec-card-desc">DR AEC + 神经网络掩码输出结果（<code>aec_aecnet1.wav</code>）</span></div>
+            <a class="aec-card-dl" href="../_static/aec_aecnet1.wav" download="aec_aecnet1.wav">下载 WAV</a>
+          </div>
+          <div class="aec-spec-row">
+            <div class="aec-spec-yaxis"><span>8 kHz</span><span>4 kHz</span><span>0 kHz</span></div>
+            <div class="aec-spec-main">
+              <div class="aec-spec-viewport" title="点击跳转并播放">
+                <img src="../_static/aec_spec_aecnet1.png" alt="aec_aecnet1.wav 频谱图" draggable="false" />
+                <div class="aec-playhead"></div>
+                <div class="aec-hoverline"></div>
+                <div class="aec-hover-time">0:00.0</div>
+              </div>
+              <div class="aec-spec-xaxis">
+                <span style="left:0%">0s</span><span style="left:18.80%">10s</span><span style="left:37.61%">20s</span><span style="left:56.41%">30s</span><span style="left:75.21%">40s</span><span style="left:94.01%">50s</span>
+              </div>
+            </div>
+          </div>
+          <audio class="aec-card-audio" controls preload="none" src="../_static/aec_aecnet1.wav"></audio>
+        </div>
+      </div>
+
+      <script>
+      (function () {
+        var root = document.getElementById("aec-demo-list");
+        if (!root) return;
+        var cards = Array.prototype.slice.call(root.querySelectorAll(".aec-audio-card"));
+        var audios = cards.map(function (c) { return c.querySelector("audio"); });
+
+        function fmtTime(sec) {
+          var m = Math.floor(sec / 60);
+          var s = sec - m * 60;
+          return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
+        }
+
+        cards.forEach(function (card) {
+          var audio = card.querySelector("audio");
+          var viewport = card.querySelector(".aec-spec-viewport");
+          var playhead = card.querySelector(".aec-playhead");
+          var hoverline = card.querySelector(".aec-hoverline");
+          var hoverTime = card.querySelector(".aec-hover-time");
+          var fallbackDur = parseFloat(card.getAttribute("data-duration")) || 0;
+          var pendingRatio = null;
+          var rafId = null;
+
+          function getDur() {
+            return (Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : fallbackDur;
+          }
+
+          function syncPlayhead() {
+            var dur = getDur();
+            if (dur > 0) {
+              var pct = Math.max(0, Math.min(100, (audio.currentTime / dur) * 100));
+              playhead.style.left = pct.toFixed(3) + "%";
+              playhead.classList.add("is-active");
+            }
+          }
+
+          function tick() {
+            syncPlayhead();
+            if (!audio.paused && !audio.ended) {
+              rafId = window.requestAnimationFrame(tick);
+            } else {
+              rafId = null;
+            }
+          }
+
+          audio.addEventListener("play", function () {
+            audios.forEach(function (other) {
+              if (other !== audio && !other.paused) {
+                other.pause();
+              }
+            });
+            if (!rafId) rafId = window.requestAnimationFrame(tick);
+          });
+
+          audio.addEventListener("pause", function () {
+            if (rafId) {
+              window.cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            syncPlayhead();
+          });
+
+          audio.addEventListener("timeupdate", syncPlayhead);
+          audio.addEventListener("seeked", syncPlayhead);
+          audio.addEventListener("ended", function () {
+            if (rafId) {
+              window.cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            syncPlayhead();
+          });
+
+          audio.addEventListener("loadedmetadata", function () {
+            if (pendingRatio !== null && Number.isFinite(audio.duration) && audio.duration > 0) {
+              audio.currentTime = pendingRatio * audio.duration;
+              pendingRatio = null;
+              syncPlayhead();
+              audio.play().catch(function () {});
+            }
+          });
+
+          viewport.addEventListener("mousemove", function (e) {
+            var rect = viewport.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            var pct = ratio * 100;
+            hoverline.style.left = pct.toFixed(3) + "%";
+            hoverTime.style.left = Math.max(5, Math.min(95, pct)).toFixed(3) + "%";
+            hoverTime.textContent = fmtTime(ratio * getDur());
+          });
+
+          viewport.addEventListener("click", function (e) {
+            var rect = viewport.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+              audio.currentTime = ratio * audio.duration;
+              syncPlayhead();
+              audio.play().catch(function () {});
+            } else {
+              pendingRatio = ratio;
+              playhead.style.left = (ratio * 100).toFixed(3) + "%";
+              playhead.classList.add("is-active");
+              audio.load();
+            }
+          });
+        });
+      })();
+      </script>
+
+.. only:: latex
+
+   .. list-table::
+      :header-rows: 1
+      :widths: 30 70
+
+      * - 文件名
+        - 说明
+      * - :download:`aec_in_far.wav <../../_static/aec_in_far.wav>`
+        - 远端信号（扬声器播放参考信号）
+      * - :download:`aec_in_near.wav <../../_static/aec_in_near.wav>`
+        - 近端信号（麦克风采集含回声的信号）
+      * - :download:`aec_test_fd.wav <../../_static/aec_test_fd.wav>`
+        - FD AEC 输出音频
+      * - :download:`aec_test_dr.wav <../../_static/aec_test_dr.wav>`
+        - DR AEC 输出音频
+      * - :download:`aec_aecnet1.wav <../../_static/aec_aecnet1.wav>`
+        - AECNET1 输出音频
+
 
 使用方式
 --------
@@ -545,24 +951,3 @@ ESP32-S31 v0.0。
   - 测试条件：ESP32-S31 v0.0 @ 320 MHz。该芯片没有 400 MHz 档，也没有 L2 cache。L1 指令 cache 为 16 KB，L1 数据 cache 为 64 KB。Octal PSRAM 16 MB @ 250 MHz。
   - 平均值丢掉前 8 帧，统计随后 48 帧满幅噪声。内存列不含 PCM 缓冲区。
   - 四麦 AECNET1 的 CPU 占用是 127.2%，单核不能在一帧时间内处理完。
-
-
-测试音频资源
-------------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 30 70
-
-   * - 文件名
-     - 说明
-   * - :download:`aec_in_far.wav <../../_static/aec_in_far.wav>`
-     - 远端信号（扬声器播放参考信号）
-   * - :download:`aec_in_near.wav <../../_static/aec_in_near.wav>`
-     - 近端信号（麦克风采集含回声的信号）
-   * - :download:`aec_test_sr.wav <../../_static/aec_test_sr.wav>`
-     - SR 模式测试音频
-   * - :download:`aec_test_voip.wav <../../_static/aec_test_voip.wav>`
-     - VOIP 模式测试音频
-   * - :download:`aec_test_fd.wav <../../_static/aec_test_fd.wav>`
-     - FD 模式测试音频

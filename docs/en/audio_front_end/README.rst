@@ -68,7 +68,7 @@ Enable or disable each module through ``afe_config_t``. ``afe_type`` decides whi
    * - Module
      - Role
    * - AEC / DR AEC
-     - Cancel loudspeaker echo with the playback reference. DR AEC also removes reverberation, and is used for far field and MIMO.
+     - Cancel loudspeaker echo with the playback reference. DR AEC also removes reverberation, and is used for far field and MIMO (MIMO only supports DR AEC).
    * - BSS
      - Separate a 2-4 microphone mixture into channels that are closer to each source.
    * - DOA
@@ -118,13 +118,21 @@ Far field for **2-4 microphones**, on the MISO pipeline. Compared with near-fiel
 
 Use it when the talker is far from the array and room reverberation hurts wake-word or command recognition. Create the configuration with ``afe_config_init_with_layout()`` so beamforming and related modules receive the array geometry. BSS on this path does **not** fill ``result->channels``.
 
+.. note::
+
+   Under ``AFE_TYPE_FAR_FIELD``, enabling ``AECNET1`` (``CONFIG_SR_AECN_AECNET1`` / ``AEC_MODE_AECNET1``) is recommended. When the ``aecnet1`` model is packed and loaded, ``afe_config_init()`` automatically selects ``AEC_MODE_AECNET1``. Without ``AECNET1`` (using linear DR AEC alone), some residual linear echo may remain. In addition, ``AECNET1`` has built-in noise suppression capability, so there is no need to enable ``NSNet`` (or additional NS) simultaneously—set ``afe_config->ns_init = false`` when using ``AECNET1``.
+
 
 AFE_TYPE_MIMO
 ^^^^^^^^^^^^^
 
-For **2-4 microphones**. Compute cost is higher than FAR_FIELD. Feed uses DR AEC and BSS with DOA by default. Fetch is WakeNet → VADNet → Mixer → optional NS → output.
+For **2-4 microphones**. Compute cost is higher than FAR_FIELD. Feed uses linear DR AEC and BSS with DOA. Fetch is WakeNet → VADNet → Mixer → optional NS → output.
 
 VADNet is required (``vad_init`` and ``vad_model_name``). Creation fails without it.
+
+.. note::
+
+   ``AFE_TYPE_MIMO`` only supports DR AEC (``AEC_MODE_DR_LOW_COST`` and ``AEC_MODE_DR_HIGH_PERF``) and always runs linear AEC (``aec_linear_process()``) in the feed stage. If any other ``aec_mode`` is configured while ``aec_init`` is enabled, initialization logs a warning and automatically switches it to DR AEC (``AEC_MODE_DR_HIGH_PERF`` for ``AFE_MODE_HIGH_PERF``, or ``AEC_MODE_DR_LOW_COST`` otherwise).
 
 **Pipeline:**
 
@@ -494,11 +502,12 @@ Resource Usage
 
 **Test method and configuration:**
 
-- Mode is ``AFE_MODE_HIGH_PERF``. Other switches stay at the ``afe_config_init()`` defaults.
+- Mode is ``AFE_MODE_HIGH_PERF``. Other switches stay at the ``afe_config_init()`` defaults unless noted below.
 - Input formats are ``MR``, ``MMR``, ``MMMR``, and ``MMMMR``. Microphones sit on the x axis, 0.035 m apart.
-- Models are WakeNet10 ``hiesp`` and VADNet1 medium.
+- Models are WakeNet10 ``hiesp`` and VADNet1 medium (plus ``aecnet1`` for ``FAR_FIELD (AECNET1)``).
 - ``AFE_TYPE_FD`` and ``AFE_TYPE_MIMO`` enable WakeNet and disable NS by default.
-- ``AFE_TYPE_FAR_FIELD`` disables WakeNet and enables WebRTC NS by default. SE is on when there is more than one microphone.
+- ``AFE_TYPE_FAR_FIELD`` (DR AEC) disables WakeNet and enables WebRTC NS by default. SE is on when there is more than one microphone.
+- ``FAR_FIELD (AECNET1)`` uses ``AFE_TYPE_FAR_FIELD`` with ``AEC_MODE_AECNET1`` (``aecnet1`` model), WakeNet disabled, and NS disabled (``ns_init = false``) because ``AECNET1`` includes built-in noise suppression and does not require enabling ``NSNet`` simultaneously. SE is on when there is more than one microphone.
 - Memory is the heap taken by ``create_from_config()``. Internal RAM is separate from the rest, which is reported as PSRAM. The value is the first of three create/destroy loops.
 - CPU load is processing time divided by the duration of the audio that was fed. The sample rate is 16 kHz, with 3 loops of 8 frames. Feed and fetch are timed separately. The total is their sum.
 - A total above 100% means one core cannot finish inside that audio duration.
@@ -507,12 +516,12 @@ Resource Usage
 
 The tables below use the same configuration on three chips. ESP32-P4 runs at 400 MHz, ESP32-S31 at 320 MHz, and ESP32-S3 at 240 MHz.
 
-The figure compares single-core CPU usage for the 12 configurations on one scale. The dashed line is 100%. A bar to the right of that line does not finish within the audio duration.
+The figure compares single-core CPU usage for the 16 configurations on one scale. The dashed line is 100%. A bar to the right of that line does not finish within the audio duration.
 
 .. only:: html
 
    .. figure:: ../../_static/AFE_CPU_Usage_Comparison_EN.png
-      :alt: CPU usage of FD, FAR_FIELD, and MIMO with 1 to 4 microphones on ESP32-P4, ESP32-S31, and ESP32-S3
+      :alt: CPU usage of FD, FAR_FIELD, FAR_FIELD (AECNET1), and MIMO with 1 to 4 microphones on ESP32-P4, ESP32-S31, and ESP32-S3
       :width: 100%
 
       CPU usage is the sum of feed and fetch time divided by the duration of the audio that was fed.
@@ -524,7 +533,7 @@ ESP32-P4 v3.1, CPU 400 MHz.
 
 .. list-table:: ESP32-P4, 1 to 4 microphones
    :header-rows: 1
-   :widths: 16 10 16 14 12 12 12
+   :widths: 22 8 15 13 11 11 11
 
    * - Mode
      - Mics
@@ -589,6 +598,34 @@ ESP32-P4 v3.1, CPU 400 MHz.
      - 50.6
      - 10.6
      - 61.2
+   * - FAR_FIELD (AECNET1)
+     - 1
+     - 35.2
+     - 1254.1
+     - 22.2
+     - 4.6
+     - 26.8
+   * - FAR_FIELD (AECNET1)
+     - 2
+     - 35.3
+     - 1646.5
+     - 34.6
+     - 4.7
+     - 39.3
+   * - FAR_FIELD (AECNET1)
+     - 3
+     - 35.3
+     - 2028.2
+     - 47.6
+     - 4.8
+     - 52.4
+   * - FAR_FIELD (AECNET1)
+     - 4
+     - 35.3
+     - 2537.9
+     - 65.7
+     - 4.8
+     - 70.4
    * - MIMO
      - 1
      - —
@@ -625,7 +662,7 @@ ESP32-S31 v0.0, CPU 320 MHz.
 
 .. list-table:: ESP32-S31, 1 to 4 microphones
    :header-rows: 1
-   :widths: 16 10 16 14 12 12 12
+   :widths: 22 8 15 13 11 11 11
 
    * - Mode
      - Mics
@@ -690,6 +727,34 @@ ESP32-S31 v0.0, CPU 320 MHz.
      - 71.4
      - 16.3
      - 87.7
+   * - FAR_FIELD (AECNET1)
+     - 1
+     - 35.2
+     - 1251.8
+     - 33.1
+     - 6.6
+     - 39.8
+   * - FAR_FIELD (AECNET1)
+     - 2
+     - 35.2
+     - 1644.2
+     - 50.5
+     - 6.8
+     - 57.3
+   * - FAR_FIELD (AECNET1)
+     - 3
+     - 35.3
+     - 2025.9
+     - 68.4
+     - 6.8
+     - 75.2
+   * - FAR_FIELD (AECNET1)
+     - 4
+     - 35.3
+     - 2535.6
+     - 94.9
+     - 6.9
+     - 101.7
    * - MIMO
      - 1
      - —
@@ -726,7 +791,7 @@ ESP32-S3 v0.1, CPU 240 MHz.
 
 .. list-table:: ESP32-S3, 1 to 4 microphones
    :header-rows: 1
-   :widths: 16 10 16 14 12 12 12
+   :widths: 22 8 15 13 11 11 11
 
    * - Mode
      - Mics
@@ -791,6 +856,34 @@ ESP32-S3 v0.1, CPU 240 MHz.
      - 124.8
      - 23.1
      - 147.9
+   * - FAR_FIELD (AECNET1)
+     - 1
+     - 35.1
+     - 1251.8
+     - 51.2
+     - 7.6
+     - 58.8
+   * - FAR_FIELD (AECNET1)
+     - 2
+     - 35.2
+     - 1644.2
+     - 78.3
+     - 7.9
+     - 86.2
+   * - FAR_FIELD (AECNET1)
+     - 3
+     - 35.2
+     - 2025.9
+     - 109.3
+     - 8.0
+     - 117.3
+   * - FAR_FIELD (AECNET1)
+     - 4
+     - 35.2
+     - 2535.6
+     - 159.4
+     - 8.1
+     - 167.4
    * - MIMO
      - 1
      - —
@@ -824,5 +917,5 @@ Typical Applications
 ^^^^^^^^^^^^^^^^^^^^
 
 - **Near-field full duplex (one or more microphones)** → ``AFE_TYPE_FD``. Enable WakeNet and read ``result->data``.
-- **Far-field multi-microphone voice interface** → ``AFE_TYPE_FAR_FIELD``. Pass coordinates through the layout API and read ``result->data``.
+- **Far-field multi-microphone voice interface** → ``AFE_TYPE_FAR_FIELD`` with ``AECNET1`` (recommended to avoid residual linear echo; disable NS with ``ns_init = false`` since ``AECNET1`` has built-in noise suppression and does not need ``NSNet``). Pass coordinates through the layout API and read ``result->data``.
 - **Separated sources or per-direction processing** → ``AFE_TYPE_MIMO`` (VADNet is required). Read ``result->data`` for the main recognizer. Use ``result->channels`` / ``raw_data`` for each source's PCM, DOA, VAD, and wake information. Use ``mixer`` to choose VAD only, or VAD plus WakeNet.
