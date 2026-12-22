@@ -17,27 +17,433 @@ The ESP-SR AEC (Acoustic Echo Cancellation) module provides high-performance aco
    * - Application Scenario
      - Mode
      - Description
-   * - Speech Recognition (SR)
-     - ``AEC_MODE_SR_LOW_COST``, ``AEC_MODE_SR_HIGH_PERF``
-     - Linear AEC for wake-word recognition. Deprecated in V3.1. Use FD.
-   * - Voice Communication (VC)
-     - ``AEC_MODE_VOIP_LOW_COST``, ``AEC_MODE_VOIP_HIGH_PERF``
-     - 8 kHz / 16 kHz call AEC. Deprecated in V3.1. Use FD.
    * - Full-Duplex Conversation (FD)
      - ``AEC_MODE_FD_LOW_COST``, ``AEC_MODE_FD_HIGH_PERF``
      - Linear filtering plus nonlinear residual suppression. Default choice for full-duplex dialogue.
    * - Far field (DRAEC)
      - ``AEC_MODE_DR_LOW_COST``, ``AEC_MODE_DR_HIGH_PERF``
-     - Echo cancellation and dereverberation for one or more microphones. Use when room reverberation hurts recognition, including a single microphone. ``AFE_TYPE_FAR_FIELD`` and ``AFE_TYPE_MIMO`` select this AEC.
-   * - Residual echo, neural (AECNET)
+     - Linear echo cancellation and dereverberation (without nonlinear processing) for one or more microphones. Used by ``AFE_TYPE_FAR_FIELD`` and ``AFE_TYPE_MIMO``; recommended to pair with AECNET1 or BSS.
+   * - Residual echo, neural (AECNET1)
      - ``AEC_MODE_AECNET1``
-     - DRAEC linear cancellation followed by a neural network that suppresses the remaining echo. Use when playback is loud and DRAEC alone still leaves an audible echo.
+     - DRAEC linear cancellation followed by a neural network that suppresses remaining echo and noise. Use when playback is loud and DRAEC alone still leaves an audible echo.
+   * - Speech Recognition (SR)
+     - ``AEC_MODE_SR_LOW_COST``, ``AEC_MODE_SR_HIGH_PERF``
+     - Linear AEC for wake-word recognition. **No longer supported; will be removed after v3.1.** Use FD instead.
+   * - Voice Communication (VC)
+     - ``AEC_MODE_VOIP_LOW_COST``, ``AEC_MODE_VOIP_HIGH_PERF``
+     - 8 kHz / 16 kHz call AEC. **No longer supported; will be removed after v3.1.** Use FD instead.
 
 .. note::
 
    Use ``AEC_MODE_FD_LOW_COST`` for general full-duplex products.
-   Use DRAEC for far-field recognition on one or more microphones.
-   Use AECNET when the residual echo after DRAEC is still a problem.
+   DR AEC (DRAEC) is a linear AEC without nonlinear processing and is not suitable for standalone use; pair it with **AECNET1** (``AFE_TYPE_FAR_FIELD``) or **BSS** (``AFE_TYPE_MIMO``).
+
+Test Audio Resources
+--------------------
+
+The samples below use the same far-end and near-end recordings (16 kHz, mono, 16-bit PCM) to compare **FD AEC**, **DR AEC**, and **AECNET1** with no other front-end algorithms enabled.
+
+.. note::
+
+   **DR AEC** (``AEC_MODE_DR_LOW_COST`` / ``AEC_MODE_DR_HIGH_PERF``) is a **linear AEC** and does not include nonlinear residual echo suppression (NLP), so it is not suitable for standalone use. It is recommended to use DR AEC together with **AECNET1** (``AFE_TYPE_FAR_FIELD``) or **BSS** (``AFE_TYPE_MIMO``).
+
+.. only:: html
+
+   .. raw:: html
+
+      <style>
+      .aec-demo-hint {
+        font-size: 0.9em;
+        color: #5c6b7a;
+        margin: 0 0 12px 0;
+      }
+      .aec-demo-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin: 12px 0 20px 0;
+      }
+      .aec-audio-card {
+        border: 1px solid #d9dee5;
+        border-radius: 8px;
+        background: #fafbfc;
+        padding: 12px 14px 10px 14px;
+      }
+      .aec-card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .aec-card-title {
+        font-weight: 600;
+        color: #172b4d;
+        font-size: 0.98em;
+      }
+      .aec-card-desc {
+        color: #4b5563;
+        font-size: 0.88em;
+        margin-left: 8px;
+      }
+      .aec-card-dl {
+        font-size: 0.84em;
+        white-space: nowrap;
+      }
+      .aec-spec-row {
+        display: flex;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .aec-spec-yaxis {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-family: monospace;
+        font-size: 10px;
+        line-height: 1;
+        color: #667085;
+        text-align: right;
+        min-width: 34px;
+        padding: 2px 0;
+        user-select: none;
+      }
+      .aec-spec-main {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .aec-spec-viewport {
+        position: relative;
+        width: 100%;
+        height: 92px;
+        border-radius: 4px;
+        overflow: hidden;
+        cursor: pointer;
+        background: #0b0712;
+        user-select: none;
+      }
+      .aec-spec-viewport img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: fill;
+        pointer-events: none;
+        margin: 0 !important;
+        max-width: none !important;
+      }
+      .aec-playhead {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0%;
+        width: 2px;
+        background: #38bdf8;
+        box-shadow: 0 0 4px rgba(56, 189, 248, 0.95);
+        pointer-events: none;
+        opacity: 0;
+        transform: translateX(-1px);
+      }
+      .aec-playhead.is-active {
+        opacity: 1;
+      }
+      .aec-hoverline {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0%;
+        width: 1px;
+        border-left: 1px dashed rgba(255, 255, 255, 0.8);
+        pointer-events: none;
+        opacity: 0;
+      }
+      .aec-hover-time {
+        position: absolute;
+        top: 4px;
+        left: 0%;
+        transform: translateX(-50%);
+        background: rgba(15, 23, 42, 0.85);
+        color: #f8fafc;
+        font-family: monospace;
+        font-size: 10px;
+        padding: 1px 5px;
+        border-radius: 3px;
+        pointer-events: none;
+        opacity: 0;
+        white-space: nowrap;
+      }
+      .aec-spec-viewport:hover .aec-hoverline,
+      .aec-spec-viewport:hover .aec-hover-time {
+        opacity: 1;
+      }
+      .aec-spec-xaxis {
+        position: relative;
+        height: 15px;
+        margin-top: 3px;
+        font-family: monospace;
+        font-size: 10px;
+        color: #667085;
+        user-select: none;
+      }
+      .aec-spec-xaxis span {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+      }
+      .aec-spec-xaxis span:first-child {
+        transform: translateX(0);
+      }
+      .aec-card-audio {
+        width: 100%;
+        height: 36px;
+        margin-top: 6px;
+        display: block;
+      }
+      </style>
+
+      <p class="aec-demo-hint">Click anywhere on a spectrogram to seek and play. All spectrograms share the same frequency range (0–8 kHz) and magnitude scale (−95 to −20 dBFS).</p>
+
+      <div class="aec-demo-list" id="aec-demo-list">
+        <div class="aec-audio-card" data-duration="53.246">
+          <div class="aec-card-header">
+            <div><span class="aec-card-title">Far-end Reference</span><span class="aec-card-desc">Speaker playback reference signal (<code>aec_in_far.wav</code>)</span></div>
+            <a class="aec-card-dl" href="../_static/aec_in_far.wav" download="aec_in_far.wav">Download WAV</a>
+          </div>
+          <div class="aec-spec-row">
+            <div class="aec-spec-yaxis"><span>8 kHz</span><span>4 kHz</span><span>0 kHz</span></div>
+            <div class="aec-spec-main">
+              <div class="aec-spec-viewport" title="Click to seek and play">
+                <img src="../_static/aec_spec_in_far.png" alt="Spectrogram of aec_in_far.wav" draggable="false" />
+                <div class="aec-playhead"></div>
+                <div class="aec-hoverline"></div>
+                <div class="aec-hover-time">0:00.0</div>
+              </div>
+              <div class="aec-spec-xaxis">
+                <span style="left:0%">0s</span><span style="left:18.78%">10s</span><span style="left:37.56%">20s</span><span style="left:56.34%">30s</span><span style="left:75.12%">40s</span><span style="left:93.90%">50s</span>
+              </div>
+            </div>
+          </div>
+          <audio class="aec-card-audio" controls preload="none" src="../_static/aec_in_far.wav"></audio>
+        </div>
+
+        <div class="aec-audio-card" data-duration="53.246">
+          <div class="aec-card-header">
+            <div><span class="aec-card-title">Near-end Microphone</span><span class="aec-card-desc">Microphone signal containing echo (<code>aec_in_near.wav</code>)</span></div>
+            <a class="aec-card-dl" href="../_static/aec_in_near.wav" download="aec_in_near.wav">Download WAV</a>
+          </div>
+          <div class="aec-spec-row">
+            <div class="aec-spec-yaxis"><span>8 kHz</span><span>4 kHz</span><span>0 kHz</span></div>
+            <div class="aec-spec-main">
+              <div class="aec-spec-viewport" title="Click to seek and play">
+                <img src="../_static/aec_spec_in_near.png" alt="Spectrogram of aec_in_near.wav" draggable="false" />
+                <div class="aec-playhead"></div>
+                <div class="aec-hoverline"></div>
+                <div class="aec-hover-time">0:00.0</div>
+              </div>
+              <div class="aec-spec-xaxis">
+                <span style="left:0%">0s</span><span style="left:18.78%">10s</span><span style="left:37.56%">20s</span><span style="left:56.34%">30s</span><span style="left:75.12%">40s</span><span style="left:93.90%">50s</span>
+              </div>
+            </div>
+          </div>
+          <audio class="aec-card-audio" controls preload="none" src="../_static/aec_in_near.wav"></audio>
+        </div>
+
+        <div class="aec-audio-card" data-duration="53.216">
+          <div class="aec-card-header">
+            <div><span class="aec-card-title">FD AEC</span><span class="aec-card-desc">Full-duplex AEC output (<code>aec_test_fd.wav</code>)</span></div>
+            <a class="aec-card-dl" href="../_static/aec_test_fd.wav" download="aec_test_fd.wav">Download WAV</a>
+          </div>
+          <div class="aec-spec-row">
+            <div class="aec-spec-yaxis"><span>8 kHz</span><span>4 kHz</span><span>0 kHz</span></div>
+            <div class="aec-spec-main">
+              <div class="aec-spec-viewport" title="Click to seek and play">
+                <img src="../_static/aec_spec_fd.png" alt="Spectrogram of aec_test_fd.wav" draggable="false" />
+                <div class="aec-playhead"></div>
+                <div class="aec-hoverline"></div>
+                <div class="aec-hover-time">0:00.0</div>
+              </div>
+              <div class="aec-spec-xaxis">
+                <span style="left:0%">0s</span><span style="left:18.79%">10s</span><span style="left:37.58%">20s</span><span style="left:56.37%">30s</span><span style="left:75.17%">40s</span><span style="left:93.96%">50s</span>
+              </div>
+            </div>
+          </div>
+          <audio class="aec-card-audio" controls preload="none" src="../_static/aec_test_fd.wav"></audio>
+        </div>
+
+        <div class="aec-audio-card" data-duration="53.216">
+          <div class="aec-card-header">
+            <div><span class="aec-card-title">DR AEC</span><span class="aec-card-desc">Dereverberation linear AEC output (<code>aec_test_dr.wav</code>)</span></div>
+            <a class="aec-card-dl" href="../_static/aec_test_dr.wav" download="aec_test_dr.wav">Download WAV</a>
+          </div>
+          <div class="aec-spec-row">
+            <div class="aec-spec-yaxis"><span>8 kHz</span><span>4 kHz</span><span>0 kHz</span></div>
+            <div class="aec-spec-main">
+              <div class="aec-spec-viewport" title="Click to seek and play">
+                <img src="../_static/aec_spec_dr.png" alt="Spectrogram of aec_test_dr.wav" draggable="false" />
+                <div class="aec-playhead"></div>
+                <div class="aec-hoverline"></div>
+                <div class="aec-hover-time">0:00.0</div>
+              </div>
+              <div class="aec-spec-xaxis">
+                <span style="left:0%">0s</span><span style="left:18.79%">10s</span><span style="left:37.58%">20s</span><span style="left:56.37%">30s</span><span style="left:75.17%">40s</span><span style="left:93.96%">50s</span>
+              </div>
+            </div>
+          </div>
+          <audio class="aec-card-audio" controls preload="none" src="../_static/aec_test_dr.wav"></audio>
+        </div>
+
+        <div class="aec-audio-card" data-duration="53.184">
+          <div class="aec-card-header">
+            <div><span class="aec-card-title">AECNET1</span><span class="aec-card-desc">DR AEC + neural mask AEC output (<code>aec_aecnet1.wav</code>)</span></div>
+            <a class="aec-card-dl" href="../_static/aec_aecnet1.wav" download="aec_aecnet1.wav">Download WAV</a>
+          </div>
+          <div class="aec-spec-row">
+            <div class="aec-spec-yaxis"><span>8 kHz</span><span>4 kHz</span><span>0 kHz</span></div>
+            <div class="aec-spec-main">
+              <div class="aec-spec-viewport" title="Click to seek and play">
+                <img src="../_static/aec_spec_aecnet1.png" alt="Spectrogram of aec_aecnet1.wav" draggable="false" />
+                <div class="aec-playhead"></div>
+                <div class="aec-hoverline"></div>
+                <div class="aec-hover-time">0:00.0</div>
+              </div>
+              <div class="aec-spec-xaxis">
+                <span style="left:0%">0s</span><span style="left:18.80%">10s</span><span style="left:37.61%">20s</span><span style="left:56.41%">30s</span><span style="left:75.21%">40s</span><span style="left:94.01%">50s</span>
+              </div>
+            </div>
+          </div>
+          <audio class="aec-card-audio" controls preload="none" src="../_static/aec_aecnet1.wav"></audio>
+        </div>
+      </div>
+
+      <script>
+      (function () {
+        var root = document.getElementById("aec-demo-list");
+        if (!root) return;
+        var cards = Array.prototype.slice.call(root.querySelectorAll(".aec-audio-card"));
+        var audios = cards.map(function (c) { return c.querySelector("audio"); });
+
+        function fmtTime(sec) {
+          var m = Math.floor(sec / 60);
+          var s = sec - m * 60;
+          return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
+        }
+
+        cards.forEach(function (card) {
+          var audio = card.querySelector("audio");
+          var viewport = card.querySelector(".aec-spec-viewport");
+          var playhead = card.querySelector(".aec-playhead");
+          var hoverline = card.querySelector(".aec-hoverline");
+          var hoverTime = card.querySelector(".aec-hover-time");
+          var fallbackDur = parseFloat(card.getAttribute("data-duration")) || 0;
+          var pendingRatio = null;
+          var rafId = null;
+
+          function getDur() {
+            return (Number.isFinite(audio.duration) && audio.duration > 0) ? audio.duration : fallbackDur;
+          }
+
+          function syncPlayhead() {
+            var dur = getDur();
+            if (dur > 0) {
+              var pct = Math.max(0, Math.min(100, (audio.currentTime / dur) * 100));
+              playhead.style.left = pct.toFixed(3) + "%";
+              playhead.classList.add("is-active");
+            }
+          }
+
+          function tick() {
+            syncPlayhead();
+            if (!audio.paused && !audio.ended) {
+              rafId = window.requestAnimationFrame(tick);
+            } else {
+              rafId = null;
+            }
+          }
+
+          audio.addEventListener("play", function () {
+            audios.forEach(function (other) {
+              if (other !== audio && !other.paused) {
+                other.pause();
+              }
+            });
+            if (!rafId) rafId = window.requestAnimationFrame(tick);
+          });
+
+          audio.addEventListener("pause", function () {
+            if (rafId) {
+              window.cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            syncPlayhead();
+          });
+
+          audio.addEventListener("timeupdate", syncPlayhead);
+          audio.addEventListener("seeked", syncPlayhead);
+          audio.addEventListener("ended", function () {
+            if (rafId) {
+              window.cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            syncPlayhead();
+          });
+
+          audio.addEventListener("loadedmetadata", function () {
+            if (pendingRatio !== null && Number.isFinite(audio.duration) && audio.duration > 0) {
+              audio.currentTime = pendingRatio * audio.duration;
+              pendingRatio = null;
+              syncPlayhead();
+              audio.play().catch(function () {});
+            }
+          });
+
+          viewport.addEventListener("mousemove", function (e) {
+            var rect = viewport.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            var pct = ratio * 100;
+            hoverline.style.left = pct.toFixed(3) + "%";
+            hoverTime.style.left = Math.max(5, Math.min(95, pct)).toFixed(3) + "%";
+            hoverTime.textContent = fmtTime(ratio * getDur());
+          });
+
+          viewport.addEventListener("click", function (e) {
+            var rect = viewport.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+              audio.currentTime = ratio * audio.duration;
+              syncPlayhead();
+              audio.play().catch(function () {});
+            } else {
+              pendingRatio = ratio;
+              playhead.style.left = (ratio * 100).toFixed(3) + "%";
+              playhead.classList.add("is-active");
+              audio.load();
+            }
+          });
+        });
+      })();
+      </script>
+
+.. only:: latex
+
+   .. list-table::
+      :header-rows: 1
+      :widths: 30 70
+
+      * - File Name
+        - Description
+      * - :download:`aec_in_far.wav <../../_static/aec_in_far.wav>`
+        - Far-end signal (speaker playback reference signal)
+      * - :download:`aec_in_near.wav <../../_static/aec_in_near.wav>`
+        - Near-end signal (microphone signal containing echo)
+      * - :download:`aec_test_fd.wav <../../_static/aec_test_fd.wav>`
+        - FD AEC output audio
+      * - :download:`aec_test_dr.wav <../../_static/aec_test_dr.wav>`
+        - DR AEC output audio
+      * - :download:`aec_aecnet1.wav <../../_static/aec_aecnet1.wav>`
+        - AECNET1 output audio
+
 
 Usage
 -----
@@ -540,24 +946,3 @@ ESP32-S31 v0.0.
   - Test setting: ESP32-S31 v0.0 @ 320 MHz. This chip has no 400 MHz option and no L2 cache. L1 instruction cache is 16 KB and L1 data cache is 64 KB. Octal PSRAM is 16 MB @ 250 MHz.
   - The average drops the first 8 frames and uses the next 48 frames of full-scale noise. PCM buffers are not included in the memory columns.
   - Four-microphone AECNET1 uses 127.2% of one core, so one frame does not finish within the frame time.
-
-
-Test Audio Resources
---------------------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 30 70
-
-   * - File Name
-     - Description
-   * - :download:`aec_in_far.wav <../../_static/aec_in_far.wav>`
-     - Far-end signal (speaker playback reference signal)
-   * - :download:`aec_in_near.wav <../../_static/aec_in_near.wav>`
-     - Near-end signal (microphone signal containing echo)
-   * - :download:`aec_test_sr.wav <../../_static/aec_test_sr.wav>`
-     - SR mode test audio
-   * - :download:`aec_test_voip.wav <../../_static/aec_test_voip.wav>`
-     - VOIP mode test audio
-   * - :download:`aec_test_fd.wav <../../_static/aec_test_fd.wav>`
-     - FD mode test audio

@@ -158,6 +158,18 @@ Measured on ESP32-S3 v0.1 @ 240 MHz, Octal PSRAM 8 MB @ 80 MHz (flash @ 80 MHz):
      - 351.6
      - 10758
      - 67.24
+   * - nsnet4 (16 ms, internal weights, PSRAM at 80 MHz)
+     - 1
+     - 184.8
+     - 167.3
+     - 9519
+     - 59.5
+   * - nsnet4 (16 ms, internal weights, PSRAM at 120 MHz)
+     - 1
+     - 184.8
+     - 167.3
+     - 9257
+     - 57.9
 
 .. note::
 
@@ -165,6 +177,7 @@ Measured on ESP32-S3 v0.1 @ 240 MHz, Octal PSRAM 8 MB @ 80 MHz (flash @ 80 MHz):
    - Memory is the heap taken by ``create()`` or ``create_mc()`` and does not include the PCM buffer. CPU usage is the average ``process()`` time divided by the model's frame shift. The first 20 frames are dropped, and the following frames are averaged.
    - The default PSRAM configuration uses 360052 bytes of PSRAM and 64 bytes of internal heap. The streaming example adds its own audio buffers in PSRAM. The loaded model is ``nsnet4``.
    - The measurements process all 1746 frames of the 27.92-second ``Pub.wav`` fixture; two final runs are bit-identical. The optimized Unity result is 65.8%, down from 80.7% before optimization. Full-audio CPU falls from 82.41% to 67.24%, an 18.4% reduction in processing time.
+   - The two internal-weight rows use the Unity three-second silence test (187 frames). PSRAM at 120 MHz lowers CPU from 59.5% to 57.9% with unchanged memory usage. The 120 MHz setup also enables a 120 MHz flash clock and Flash High Performance Mode. PSRAM speed was confirmed in the boot log; the board's flash model warned that HPM was unsupported, but all 16 nsnet4 tests passed. Octal PSRAM at 120 MHz is experimental and temperature-sensitive.
 
 Measured on ESP32-P4 @ 400 MHz (OCT PSRAM @ 250 MHz, flash @ 80 MHz):
 

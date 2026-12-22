@@ -1,4 +1,4 @@
-/* Multi-channel neural beamforming for ESP32-P4.
+/* Multi-channel neural beamforming for ESP32-S3, ESP32-P4 and ESP32-S31.
  *
  * Combines neural-network mask estimation (nsnet) with an online MVDR
  * beamformer: N input channels -> 1 enhanced output channel, streaming at
@@ -9,10 +9,12 @@
  * The pipeline is fully causal and stays entirely in the STFT domain:
  * GTCRN#1 receives Y_ref and GTCRN#2 receives the beamformed spectrum
  * directly (nsnet4 spectrum-injection API), so no IFFT/STFT round-trips
- * remain; end-to-end algorithmic latency is 16 ms with or without the
- * post-filter.
+ * remain. On ESP32-S3, GTCRN#1/MVDR and GTCRN#2 run on separate cores with
+ * 32 ms algorithmic latency. Other targets and post-filter-disabled operation
+ * have 16 ms latency.
  *
- * All allocations live in PSRAM; esp_nnbf2_process() performs no malloc.
+ * Runtime data prefers internal RAM and falls back to PSRAM; model weights
+ * default to PSRAM. esp_nnbf2_process() performs no malloc.
  * esp_srmodel_init("model") must have been called before esp_nnbf2_create().
  */
 #pragma once
@@ -42,8 +44,7 @@ typedef struct {
                             gives sharper directivity at higher CPU (default 2) */
     int enable_post_filter; /* run the neural post-filter on the beamformed output
                                (default 1); when 0 the raw beamformer output is
-                               returned, saving ~133 KB PSRAM, its CPU share and
-                               16 ms of latency */
+                               returned, saving ~133 KB PSRAM and its CPU share */
 } esp_nnbf2_config_t;
 
 #define ESP_NNBF2_MAX_CHANNELS 8

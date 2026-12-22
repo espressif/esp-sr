@@ -2,6 +2,8 @@
 
 #include "esp_aec_iface.h"
 
+#define ESP_AECN_PREFIX "aecnet"
+
 #ifdef __cplusplus
 extern "C" {
 #endif

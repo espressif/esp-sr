@@ -68,7 +68,7 @@ AFE 类型与算法 Pipeline
    * - 模块
      - 作用
    * - AEC / DR AEC
-     - 用播放参考通道消除扬声器回声。DR AEC 同时做去混响，用于远场和 MIMO。
+     - 用播放参考通道消除扬声器回声。DR AEC 同时做去混响，用于远场和 MIMO（MIMO 仅支持 DR AEC）。
    * - BSS
      - 把 2-4 麦的混合信号分离成更接近各声源的通道。
    * - DOA
@@ -122,9 +122,13 @@ AFE_TYPE_FAR_FIELD
 AFE_TYPE_MIMO
 ^^^^^^^^^^^^^
 
-面向 **2-4 麦**，计算量高于 FAR_FIELD。Feed 侧默认 DR AEC + BSS（带 DOA）。Fetch 侧为 WakeNet → VADNet → Mixer →（可选）NS → 输出。
+面向 **2-4 麦**，计算量高于 FAR_FIELD。Feed 侧使用线性 DR AEC + BSS（带 DOA）。Fetch 侧为 WakeNet → VADNet → Mixer →（可选）NS → 输出。
 
 必须配置 VADNet（``vad_init`` + ``vad_model_name``），否则创建失败。
+
+.. note::
+
+   ``AFE_TYPE_MIMO`` 仅支持 DR AEC（``AEC_MODE_DR_LOW_COST`` / ``AEC_MODE_DR_HIGH_PERF``），且 Feed 阶段始终执行线性 AEC（``aec_linear_process()``）。开启 ``aec_init`` 时若配置了其他 ``aec_mode``，初始化阶段会打印警告并自动切换为 DR AEC（``AFE_MODE_HIGH_PERF`` 对应 ``AEC_MODE_DR_HIGH_PERF``，其余对应 ``AEC_MODE_DR_LOW_COST``）。
 
 **Pipeline：**
 

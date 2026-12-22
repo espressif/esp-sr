@@ -220,9 +220,9 @@ NN Beamforming v2 具有以下特点：
 
 - 采样率：16 kHz，16-bit PCM；帧移 256 个采样点（16 ms）
 - 多通道输入（2~8 通道），单通道输出；输入为按通道平面排布（planar）
-- 端到端算法延迟：16 ms
+- 端到端算法延迟：顺序处理为 16 ms；ESP32-S3 双核流水开启后置滤波时为 32 ms
 - 模型权重驻留 PSRAM；运行时数据优先使用内部 RAM，不足时自动回退 PSRAM；处理路径零 malloc
-- 支持芯片：ESP32-P4 和 ESP32-S31
+- 支持芯片：ESP32-S3、ESP32-P4 和 ESP32-S31
 
 使用方法
 --------
@@ -272,7 +272,7 @@ NN Beamforming v2 具有以下特点：
 示例
 ----
 
-``examples/nn_beamforming_v2`` 应用在 PC 主机与芯片之间流式传输多通道音频：主机逐帧下发 16 kHz 16-bit 多通道 PCM，板端处理后回传单通道结果。ESP32-P4 的控制台为 USB_SERIAL_JTAG；ESP32-S31 为 UART 口（自定义波特率 921600，请相应传入 ``--baud``）：
+``examples/nn_beamforming_v2`` 应用在 PC 主机与芯片之间流式传输多通道音频：主机逐帧下发 16 kHz 16-bit 多通道 PCM，板端处理后回传单通道结果。ESP32-P4 的控制台为 USB_SERIAL_JTAG；ESP32-S3 和 ESP32-S31 为 UART 口（自定义波特率 921600，请相应传入 ``--baud``）：
 
 .. code-block:: bash
 
@@ -282,6 +282,9 @@ NN Beamforming v2 具有以下特点：
 
    idf.py --preview -DIDF_TARGET=esp32s31 build flash -p /dev/ttyUSB2   # ESP32-S31
    python3 stream_host.py --port /dev/ttyUSB2 --baud 921600 --in test_4ch_in.wav --out out.wav
+
+   idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.esp32s3" build flash -p /dev/ttyUSB1
+   python3 stream_host.py --port /dev/ttyUSB1 --baud 921600 --extra-frames 1 --in test_4ch_in.wav --out out.wav
 
    # 批处理一个目录下的多通道 WAV
    python3 stream_host.py --port <port> --batch <wav_dir> --out_dir <out_dir>
@@ -317,3 +320,110 @@ NN Beamforming v2 具有以下特点：
 
    - PSRAM 占用包含模型权重（约 194 KB，于首个实例创建时加载）与运行时缓冲；内部 SRAM 为每帧运行状态数据。
    - 单元测试（create/destroy 循环）结果：两款芯片 8-bit/internal/PSRAM 三个堆均为 0 B 泄漏，全部测试用例通过。
+
+ESP32-S3 验证
+~~~~~~~~~~~~~
+
+以下数据测于 2026-12-21，配置为 ESP32-S3 v0.1 @240 MHz、下表所列存储配置、ESP-IDF v6.1-beta1-685-g6a9c44fe7e7、4 通道输入并开启后置滤波。输入为 ``cmu_arctic_us_aew_a0001_airplane_snr_neg5db.wav`` （63378 个采样点）。推流统计去除初始帧和前 20 帧预热，实际统计 227 帧。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 18 18 18 16 16 20 20
+
+   * - 共享权重位置
+     - 平均耗时 (us)
+     - 最小耗时 (us)
+     - 最大耗时 (us)
+     - CPU (%)
+     - MCPS
+     - 内部堆 (B)
+     - PSRAM 堆 (B)
+   * - PSRAM @80 MHz
+     - 25644.88
+     - 24604
+     - 25944
+     - 160.28
+     - 384.67
+     - 79784
+     - 527312
+   * - 内部 SRAM，PSRAM @80 MHz
+     - 24108.55
+     - 23041
+     - 24420
+     - 150.68
+     - 361.63
+     - 268524
+     - 338572
+   * - PSRAM @120 MHz（实验特性）
+     - 24376.58
+     - 23326
+     - 24670
+     - 152.35
+     - 365.65
+     - 79784
+     - 527312
+   * - PSRAM @120 MHz，双核流水
+     - 14546.53
+     - 13486
+     - 14753
+     - 90.92
+     - 218.20
+     - 91184
+     - 527312
+
+PSRAM @80 MHz 配置在 Unity 3 秒静音测试中的 CPU 占用为 135.3%，@120 MHz 配置为 128.4%，双核流水为 72.2%。两种频率下的输出 PCM 逐点一致。按当前 IDF 的配置依赖，@120 MHz 配置同时将 Flash 时钟设为 120 MHz 并启用高性能模式；IDF Kconfig 将 Octal PSRAM @120 MHz 标为对温度敏感的实验特性。首次模型初始化在 8-bit/internal 堆中保留 384 B，后续 create/destroy 循环不再增长，PSRAM 泄漏为 0 B。打包后的 nsnet4 模型为 205332 B。将权重移至内部 SRAM 属于库构建期配置，不改变 DNSMOS 结果。
+
+.. note::
+
+   S3 顺序处理开启后置滤波时不满足 16 ms 实时预算；双核流水以 32 ms 算法延迟实现实时吞吐：真实音频平均和最大帧时间均小于 16 ms，Unity 的 CPU 小于 85% 断言通过。排空新增的流水帧后，双核与顺序实现的输出 PCM 逐点一致。
+
+静态占用使用最小 S3 探针应用测量。Flash code 和 rodata 与模型分区分开统计；内部 ``.bss`` 不包含创建实例时产生的堆分配。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 24 24 24
+
+   * - 配置
+     - Flash code (B)
+     - Flash rodata (B)
+     - 内部 ``.bss`` (B)
+   * - 未启用功能
+     - 64632
+     - 37744
+     - 2712
+   * - 启用但未创建实例
+     - 125276
+     - 50012
+     - 2744
+   * - 创建实例
+     - 129016
+     - 51620
+     - 2792
+
+跨芯片 DNSMOS 验证
+-------------------
+
+使用相同 WAV 和默认配置分别在 ESP32-S3、ESP32-P4 上完整推流两次，各芯片内部结果均可重复，并使用官方 ``sig_bak_ovr`` 模型评分。相对差异公式为 ``100 × abs(S3 − P4) / abs(P4)``。两次运行均得到以下分数，每项指标都满足严格小于 2% 的门禁。esp-emu 1.5.0 的 S3 运行结果与实体 S3 的三项分数相同。
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 24 24 24
+
+   * - 指标
+     - ESP32-P4
+     - ESP32-S3
+     - 相对差异
+   * - SIG
+     - 3.387408
+     - 3.368660
+     - 0.5535%
+   * - BAK
+     - 4.083605
+     - 4.088596
+     - 0.1222%
+   * - OVL
+     - 2.932685
+     - 2.919172
+     - 0.4608%
+
+复现时使用 ``examples/nn_beamforming_v2/compare_dnsmos.py``，将 P4 WAV 作为 reference、S3 WAV 作为 candidate，并通过 ``--model`` 指定官方 ONNX 模型。

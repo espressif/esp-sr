@@ -150,7 +150,7 @@ if(("${IDF_TARGET}" STREQUAL "esp32s3") OR ("${IDF_TARGET}" STREQUAL "esp32p4") 
     endif()
 
     # libnn_beamforming_v2.a (GTCRN-MVDR pipeline) ships with the same targets
-    # as nsnet4 (esp32p4* / esp32s31).
+    # as nsnet4 (esp32s3 / esp32p4* / esp32s31).
     set(nn_beamforming_v2_lib_path "${CMAKE_CURRENT_SOURCE_DIR}/lib/${TARGET_LIB_PATH}/libnn_beamforming_v2.a")
     if(EXISTS "${nn_beamforming_v2_lib_path}")
         add_prebuilt_library(nn_beamforming_v2 "${nn_beamforming_v2_lib_path}" PRIV_REQUIRES ${COMPONENT_NAME})
