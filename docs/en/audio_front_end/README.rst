@@ -919,3 +919,146 @@ Typical Applications
 - **Near-field full duplex (one or more microphones)** → ``AFE_TYPE_FD``. Enable WakeNet and read ``result->data``.
 - **Far-field multi-microphone voice interface** → ``AFE_TYPE_FAR_FIELD`` with ``AECNET1`` (recommended to avoid residual linear echo; disable NS with ``ns_init = false`` since ``AECNET1`` has built-in noise suppression and does not need ``NSNet``). Pass coordinates through the layout API and read ``result->data``.
 - **Separated sources or per-direction processing** → ``AFE_TYPE_MIMO`` (VADNet is required). Read ``result->data`` for the main recognizer. Use ``result->channels`` / ``raw_data`` for each source's PCM, DOA, VAD, and wake information. Use ``mixer`` to choose VAD only, or VAD plus WakeNet.
+
+
+Performance Test
+----------------
+
+**Test method and configuration:**
+
+- **Platform & mode:** ESP32-P4 (400 MHz, ``AFE_MODE_HIGH_PERF``) evaluated via ``emu_test``.
+- **Microphone layouts:** 4-microphone ``MMMMR`` and 2-microphone ``MMXXR`` (circular 4-mic array coordinates with the first 2 active channels selected for ``MMXXR``).
+- **AFE configurations:**
+
+  - ``FAR_FIELD (AECNET1, NS off)``: ``AFE_TYPE_FAR_FIELD`` with ``AEC_MODE_AECNET1`` (``aecnet1``), ``wakenet_init = true`` (WakeNet10 ``xiaoduxiaodu``), ``vad_init = true`` (VADNet1 medium), and ``ns_init = false``.
+  - ``FAR_FIELD (AECNET1 + NSNet4)``: same as above, with default ``ns_init = true`` and ``nsnet4`` enabled.
+  - ``MIMO (NS off)``: ``AFE_TYPE_MIMO`` default configuration (``AEC_MODE_DR_HIGH_PERF``, WakeNet10 ``xiaoduxiaodu``, VADNet1 medium, ``ns_init = false``, ``mixer = AFE_MIXER_MODE_WW_VAD``).
+
+- **Test scenarios (100 wake + ASR utterances per scenario):**
+
+  - **Silence:** quiet environment (dynamic speaker switching).
+  - **Pink Noise:** single stationary pink noise interferer.
+  - **News ZH:** single competing Chinese speech interferer.
+  - **Pink + News ZH:** dual interferers (stationary pink noise + competing Chinese speech at 0 dB SNR).
+
+.. only:: html
+
+   .. figure:: ../../_static/AFE_Performance_Comparison_EN.png
+      :alt: Wake word detection rate and wake-triggered ASR WER of FAR_FIELD (AECNET1) and MIMO (NS off) with 2 and 4 microphones across four noise scenarios on ESP32-P4
+      :width: 100%
+
+      Wake word detection rate (left) and wake-triggered ASR WER (right) across four noise scenarios on ESP32-P4. Entries marked ``N/A`` are masked because the output retains two competing speech sources.
+
+Wake Word Test
+^^^^^^^^^^^^^^
+
+Wake word detection rate is measured over 100 wake-word utterances per scenario (``wakeup_state == 1``). False alarms (FA) are noted in parentheses where non-zero.
+
+.. list-table:: Wake Word Detection Rate on ESP32-P4 (100 utterances per scenario)
+   :header-rows: 1
+   :widths: 30 14 14 14 14 14
+
+   * - Mode
+     - Mics (Format)
+     - Silence
+     - Pink Noise
+     - News ZH
+     - Pink + News ZH
+   * - FAR_FIELD (AECNET1, NS off)
+     - 4 (``MMMMR``)
+     - 97.0%
+     - 96.0% (1 FA)
+     - 96.0%
+     - 95.0%
+   * - FAR_FIELD (AECNET1, NS off)
+     - 2 (``MMXXR``)
+     - 97.0%
+     - 95.0%
+     - 96.0%
+     - 84.0%
+   * - FAR_FIELD (AECNET1 + NSNet4)
+     - 4 (``MMMMR``)
+     - 97.0%
+     - 96.0%
+     - 97.0%
+     - 96.0%
+   * - FAR_FIELD (AECNET1 + NSNet4)
+     - 2 (``MMXXR``)
+     - 97.0%
+     - 96.0%
+     - 96.0%
+     - 81.0%
+   * - MIMO (NS off)
+     - 4 (``MMMMR``)
+     - 97.0%
+     - 96.0% (1 FA)
+     - 96.0%
+     - 95.0%
+   * - MIMO (NS off)
+     - 2 (``MMXXR``)
+     - 97.0%
+     - 96.0%
+     - 97.0%
+     - 79.0%
+
+ASR Test
+^^^^^^^^
+
+ASR is triggered upon wake word detection (``wakeup_state == 1``) and ends when consecutive VAD silence exceeds 2 s (``vad_state == 0``) or when the next wake word triggers. Recognition is performed using ``Qwen3-ASR-1.7B``, and character-level WER (CER) is computed over woken utterances.
+
+.. note::
+
+   Entries marked **N/A** are masked because the single-channel AFE output still contains two competing speech sources (target speaker mixed with interfering speech), making single-speaker ASR WER unmeasurable.
+
+.. list-table:: Wake-Triggered ASR WER on ESP32-P4 (Qwen3-ASR-1.7B, lower is better)
+   :header-rows: 1
+   :widths: 30 14 14 14 14 14
+
+   * - Mode
+     - Mics (Format)
+     - Silence
+     - Pink Noise
+     - News ZH
+     - Pink + News ZH
+   * - FAR_FIELD (AECNET1, NS off)
+     - 4 (``MMMMR``)
+     - 7.43%
+     - 54.26%
+     - N/A
+     - N/A
+   * - FAR_FIELD (AECNET1, NS off)
+     - 2 (``MMXXR``)
+     - 7.54%
+     - 52.73%
+     - N/A
+     - N/A
+   * - FAR_FIELD (AECNET1 + NSNet4)
+     - 4 (``MMMMR``)
+     - 6.22%
+     - 59.05%
+     - N/A
+     - N/A
+   * - FAR_FIELD (AECNET1 + NSNet4)
+     - 2 (``MMXXR``)
+     - 6.22%
+     - 58.21%
+     - N/A
+     - N/A
+   * - MIMO (NS off)
+     - 4 (``MMMMR``)
+     - 6.66%
+     - 8.97%
+     - 6.57%
+     - 8.95%
+   * - MIMO (NS off)
+     - 2 (``MMXXR``)
+     - 6.66%
+     - 8.51%
+     - 44.11%
+     - N/A
+
+**Key observations:**
+
+- **4-mic MIMO (NS off)** achieves both high wake word accuracy (95%–97%) and low ASR WER (**6.57%–8.97%**) across all four scenarios, including competing Chinese speech and 0 dB dual-source interference, because 4 microphones provide enough spatial degrees of freedom to separate the target speaker from up to two interferers.
+- **2-mic MIMO (NS off)** performs well in quiet (6.66% WER) and single stationary noise (8.51% WER) scenarios, degrades under dynamic competing speech (44.11% WER), and becomes underdetermined under 3 simultaneous sources (dual noise).
+- **FAR_FIELD (AECNET1)** runs WakeNet across all BSS channels and maintains high 4-mic wake word accuracy (95%–97%), but its ASR output (``result->data``) comes from the single-channel NLP bypass rather than BSS, so competing speech sources remain mixed in the output regardless of whether ``NSNet4`` is enabled.

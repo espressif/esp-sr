@@ -95,11 +95,11 @@ ESP-SR 用户指南
     入门指南 <getting_started/readme>
     声学前端 (AFE) <audio_front_end/index>
     声学回声消除 (AEC) <acoustic_echo_cancellation/README>
+    语音唤醒 (WakeNet) <wake_word_engine/index>
     声源定向 (DOA) <direction_of_arrival/README>
     广义旁瓣抵消 (GSC) <gsc_beamforming/README>
     固定波束形成 (FixBeam) <fixbeam_beamforming/README>
     深度学习波束形成 (NN Beamforming) <nn_beamforming/README>
-    语音唤醒 (WakeNet) <wake_word_engine/index>
     语音活动检测 (VADNet) <vadnet/README>
     噪声抑制 (NSNet) <nsnet/README>
     命令词识别 (MultiNet) <speech_command_recognition/README>

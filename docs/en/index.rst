@@ -93,10 +93,10 @@ Guides, Models & Reference
 
     Getting Started <getting_started/readme>
     Audio Front End (AFE) <audio_front_end/index>
+    Acoustic Echo Cancellation (AEC) <acoustic_echo_cancellation/README>
     Wake Word Detection (WakeNet) <wake_word_engine/index>
     Voice Activity Detection (VADNet) <vadnet/README>
     Noise Suppression (NSNet) <nsnet/README>
-    Acoustic Echo Cancellation (AEC) <acoustic_echo_cancellation/README>
     Direction of Arrival (DOA) <direction_of_arrival/README>
     Generalized Sidelobe Canceller (GSC) <gsc_beamforming/README>
     Fixed Beamforming (FixBeam) <fixbeam_beamforming/README>

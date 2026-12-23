@@ -830,3 +830,146 @@ ESP32-S3 v0.1，CPU 240 MHz。
 - **近场全双工（单麦或多麦）** → ``AFE_TYPE_FD``，打开 WakeNet，读取 ``result->data``。
 - **远场多麦语音界面** → ``AFE_TYPE_FAR_FIELD``，通过 layout API 传入坐标，读取 ``result->data``。
 - **需要分离多声源或按方向处理** → ``AFE_TYPE_MIMO``\ （必须配置 VADNet）。读取 ``result->data`` 做主识别；用 ``result->channels`` / ``raw_data`` 拿各声源 PCM、DOA、VAD 与唤醒信息。用 ``mixer`` 选择仅 VAD 或 VAD + WakeNet。
+
+
+性能测试
+--------
+
+**测试方法与配置：**
+
+- **测试平台与模式：** ESP32-P4（400 MHz，``AFE_MODE_HIGH_PERF``），通过 ``emu_test`` 仿真生成 AFE 输出。
+- **麦克风输入格式：** 4 麦使用 ``MMMMR``，2 麦使用 ``MMXXR``（基于 4 麦环形阵列坐标，``MMXXR`` 自动选取前 2 路有效麦克风）。
+- **AFE 配置：**
+
+  - ``FAR_FIELD (AECNET1, NS off)``：``AFE_TYPE_FAR_FIELD`` 配合 ``AEC_MODE_AECNET1``\ （``aecnet1``），开启 ``wakenet_init = true``\ （WakeNet10 ``xiaoduxiaodu``）、``vad_init = true``\ （VADNet1 medium），关闭 ``ns_init = false``。
+  - ``FAR_FIELD (AECNET1 + NSNet4)``：同上，保持默认 ``ns_init = true`` 并启用 ``nsnet4``。
+  - ``MIMO (NS off)``：``AFE_TYPE_MIMO`` 默认配置（``AEC_MODE_DR_HIGH_PERF``、WakeNet10 ``xiaoduxiaodu``、VADNet1 medium、``ns_init = false``、``mixer = AFE_MIXER_MODE_WW_VAD``）。
+
+- **测试场景（每场景含 100 句唤醒 + ASR 语料）：**
+
+  - **无噪声（Silence）：** 安静环境（动态切换说话人方位）。
+  - **单平稳噪声（Pink Noise）：** 单路平稳粉红噪声干扰。
+  - **单语音噪声（News ZH）：** 单路中文新闻人声干扰。
+  - **双噪声（Pink + News ZH）：** 平稳粉红噪声 + 中文新闻人声双干扰（0 dB SNR）。
+
+.. only:: html
+
+   .. figure:: ../../_static/AFE_Performance_Comparison_EN.png
+      :alt: ESP32-P4 上 FAR_FIELD (AECNET1) 与 MIMO (NS off) 在 2 麦和 4 麦、四种噪声场景下的唤醒率与 ASR WER 对比
+      :width: 100%
+
+      ESP32-P4 在四种噪声场景下的唤醒率（左）与唤醒后 ASR WER（右）对比。标注为 ``N/A`` 的项表示输出仍含两个声源，无法有效评测单说话人 ASR WER。
+
+唤醒词测试
+^^^^^^^^^^
+
+每个场景统计 100 句唤醒语料的唤醒率（``wakeup_state == 1``），存在误唤醒（FA）时在括号中注明。
+
+.. list-table:: ESP32-P4 唤醒词测试结果（每场景 100 句）
+   :header-rows: 1
+   :widths: 30 14 14 14 14 14
+
+   * - 模式
+     - 麦克风（格式）
+     - 无噪声
+     - 单平稳噪声
+     - 单语音噪声
+     - 双噪声
+   * - FAR_FIELD (AECNET1, NS off)
+     - 4 (``MMMMR``)
+     - 97.0%
+     - 96.0% (1 FA)
+     - 96.0%
+     - 95.0%
+   * - FAR_FIELD (AECNET1, NS off)
+     - 2 (``MMXXR``)
+     - 97.0%
+     - 95.0%
+     - 96.0%
+     - 84.0%
+   * - FAR_FIELD (AECNET1 + NSNet4)
+     - 4 (``MMMMR``)
+     - 97.0%
+     - 96.0%
+     - 97.0%
+     - 96.0%
+   * - FAR_FIELD (AECNET1 + NSNet4)
+     - 2 (``MMXXR``)
+     - 97.0%
+     - 96.0%
+     - 96.0%
+     - 81.0%
+   * - MIMO (NS off)
+     - 4 (``MMMMR``)
+     - 97.0%
+     - 96.0% (1 FA)
+     - 96.0%
+     - 95.0%
+   * - MIMO (NS off)
+     - 2 (``MMXXR``)
+     - 97.0%
+     - 96.0%
+     - 97.0%
+     - 79.0%
+
+ASR 测试
+^^^^^^^^
+
+当检测到唤醒词（``wakeup_state == 1``）后触发 ASR 识别；当连续 VAD 静音（``vad_state == 0``）超过 2 s 或触发下一次唤醒词时结束当前轮次。识别模型使用 ``Qwen3-ASR-1.7B``，统计已唤醒句的字错误率（WER / CER）。
+
+.. note::
+
+   表中标注为 **N/A** 的测试项已做遮蔽：此类情况下 AFE 输出中仍同时包含目标说话人与干扰人声两个声源，无法有效测试单说话人 ASR WER。
+
+.. list-table:: ESP32-P4 唤醒后 ASR WER 测试结果（Qwen3-ASR-1.7B，越低越好）
+   :header-rows: 1
+   :widths: 30 14 14 14 14 14
+
+   * - 模式
+     - 麦克风（格式）
+     - 无噪声
+     - 单平稳噪声
+     - 单语音噪声
+     - 双噪声
+   * - FAR_FIELD (AECNET1, NS off)
+     - 4 (``MMMMR``)
+     - 7.43%
+     - 54.26%
+     - N/A
+     - N/A
+   * - FAR_FIELD (AECNET1, NS off)
+     - 2 (``MMXXR``)
+     - 7.54%
+     - 52.73%
+     - N/A
+     - N/A
+   * - FAR_FIELD (AECNET1 + NSNet4)
+     - 4 (``MMMMR``)
+     - 6.22%
+     - 59.05%
+     - N/A
+     - N/A
+   * - FAR_FIELD (AECNET1 + NSNet4)
+     - 2 (``MMXXR``)
+     - 6.22%
+     - 58.21%
+     - N/A
+     - N/A
+   * - MIMO (NS off)
+     - 4 (``MMMMR``)
+     - 6.66%
+     - 8.97%
+     - 6.57%
+     - 8.95%
+   * - MIMO (NS off)
+     - 2 (``MMXXR``)
+     - 6.66%
+     - 8.51%
+     - 44.11%
+     - N/A
+
+**测试结论：**
+
+- **4 麦 MIMO (NS off)** 在全部四种场景下均保持高唤醒率（95%–97%）与低 ASR WER（**6.57%–8.97%**）；即便在中文人声干扰与 0 dB 双噪声下仍能有效分离目标说话人。
+- **2 麦 MIMO (NS off)** 在无噪声（6.66%）和单平稳噪声（8.51%）下表现良好；在动态中文人声干扰下退化至 44.11%，在双噪声（3 个同时发声源 > 2 麦）欠定条件下无法分离双声源。
+- **FAR_FIELD (AECNET1)** 的 WakeNet 运行在全部 BSS 通道上，4 麦唤醒率可达 95%–97%；但其 ASR 输出（``result->data``）来自单通道 NLP 旁路而非 BSS 分离通道，因此无论是否开启 ``NSNet4``，竞争人声仍会残留在输出中导致无法有效评测 ASR WER。

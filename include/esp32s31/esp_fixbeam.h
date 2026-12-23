@@ -25,6 +25,8 @@ extern "C" {
 #endif
 
 #define ESP_FIXBEAM_SAMPLE_RATE_HZ 16000
+/* Legacy default and maximum input channel count. Three channels are also
+ * supported. */
 #define ESP_FIXBEAM_MIC_NUM 4
 #define ESP_FIXBEAM_FFT_SIZE 1024
 #define ESP_FIXBEAM_HOP_SIZE 512
@@ -40,11 +42,11 @@ typedef enum {
 } esp_fixbeam_output_beam_t;
 
 /**
- * @brief Create a four-microphone fixed beamformer.
+ * @brief Create a three- or four-microphone fixed beamformer.
  *
  * @param mic_coord Coordinates in meters. Entry i must correspond to input
- *                  channel i. The four entries are copied before return.
- * @param mic_num Number of microphones. This implementation requires 4.
+ *                  channel i. The mic_num entries are copied before return.
+ * @param mic_num Number of microphones. Supported values are 3 and 4.
  * @param output_beam Initial emitted beam.
  *
  * @return A FixBeam handle, or NULL for invalid arguments or allocation
@@ -60,11 +62,11 @@ fixbeam_handle_t *esp_fixbeam_create(plane_coord_t *mic_coord,
 void esp_fixbeam_destroy(fixbeam_handle_t *handle);
 
 /**
- * @brief Process one planar four-channel PCM16 block.
+ * @brief Process one planar PCM16 block.
  *
- * mic_data contains 4 x 512 samples in channel-major order:
- * [ch0(512), ch1(512), ch2(512), ch3(512)]. out_data receives 512 mono
- * samples. Invalid pointers are ignored and out_data is left unchanged.
+ * mic_data contains mic_num x 512 samples in channel-major order, where
+ * mic_num is the value passed to esp_fixbeam_create(). out_data receives 512
+ * mono samples. Invalid pointers are ignored and out_data is left unchanged.
  */
 void esp_fixbeam_process(fixbeam_handle_t *handle,
                          int16_t *mic_data,
