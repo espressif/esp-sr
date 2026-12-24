@@ -15,7 +15,7 @@ ESP-SR framework includes the following modules:
 * [Acoustic Echo Cancellation (AEC / AECNet)](https://docs.espressif.com/projects/esp-sr/en/latest/acoustic_echo_cancellation/README.html)
 * [Noise Suppression NSNet](https://docs.espressif.com/projects/esp-sr/en/latest/nsnet/README.html)
 * [Fixed Beamforming FixBeam](https://docs.espressif.com/projects/esp-sr/en/latest/fixbeam_beamforming/README.html)
-* [NN Beamforming v2](https://docs.espressif.com/projects/esp-sr/en/latest/nn_beamforming/README.html): Combines neural-network noise suppression with multi-channel spatial filtering. A neural network estimates speech and noise on the reference channel, then 2–8 microphone inputs are adaptively fused into one enhanced speech channel.
+* [NN Beamforming v2](https://docs.espressif.com/projects/esp-sr/en/latest/nn_beamforming/README.html)
 * [Speech Command Word Recognition MultiNet](https://docs.espressif.com/projects/esp-sr/en/latest/speech_command_recognition/README.html)
 * [Speech Synthesis](https://docs.espressif.com/projects/esp-sr/en/latest/speech_synthesis/readme.html)
 

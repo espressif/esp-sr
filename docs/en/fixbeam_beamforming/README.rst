@@ -6,9 +6,10 @@ FixBeam Beamforming
 Overview
 --------
 
-FixBeam accepts four microphone channels at 16 kHz and emits one PCM16
-channel. It is available on ESP32-P4, ESP32-S31, and ESP32-S3. The instance
-and its working memory require 8-bit-capable PSRAM; creation fails instead of
+FixBeam accepts three or four microphone channels at 16 kHz and emits one
+PCM16 channel. It is available on ESP32-P4, ESP32-S31, and ESP32-S3. The
+instance and its working memory require 8-bit-capable PSRAM; creation fails
+instead of
 falling back to internal RAM when suitable PSRAM is unavailable.
 
 Public API
@@ -35,8 +36,8 @@ above the array, 0 degrees points along +x and the beam angles increase
 counter-clockwise: 90 degrees is +y, 180 degrees is -x, and 270 degrees is
 -y. Coordinate entry ``i`` must describe audio channel ``i``.
 
-``esp_fixbeam_create()`` requires all four coordinates. The calibrated UCA4
-R5 cm coordinates are:
+``esp_fixbeam_create()`` requires one coordinate per input channel. The
+calibrated four-microphone UCA4 R5 cm coordinates are:
 
 .. list-table::
    :header-rows: 1
@@ -64,20 +65,57 @@ R5 cm coordinates are:
 
 .. note::
 
-   The microphone coordinates above apply to
+   The four-microphone coordinates above apply to
    ``ESP32-A1_4Mic_Sub V1.0 20260812``.
+
+The three-microphone array is an equilateral triangular ring with 60 mm
+adjacent spacing. The origin is the centroid of the three microphones. Mic0 is
+on the +x axis at the array's 0 degree position; Mic1 and Mic2 follow
+counter-clockwise at 120 and 240 degrees. The circumradius is
+``0.060 / sqrt(3) = 0.0346410162`` meters:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Channel
+     - Microphone angle
+     - x (m)
+     - y (m)
+     - z (m)
+   * - 0
+     - 0 degrees
+     - 0.0346410162
+     - 0
+     - 0
+   * - 1
+     - 120 degrees
+     - -0.0173205081
+     - 0.0300000000
+     - 0
+   * - 2
+     - 240 degrees
+     - -0.0173205081
+     - -0.0300000000
+     - 0
+
+The microphone position angle and the output beam angle are separate concepts.
+Output beams still use +x as 0 degrees and increase counter-clockwise.
 
 Input and Streaming
 -------------------
 
 The analysis frame is 1024 samples and the streaming hop is 512 samples.
-Each ``esp_fixbeam_process()`` call therefore takes exactly ``4 x 512``
-PCM16 samples in planar, channel-major order:
-``[ch0(512), ch1(512), ch2(512), ch3(512)]``. It writes 512 mono PCM16
-samples. The process call performs no allocation.
+Each ``esp_fixbeam_process()`` call takes ``mic_num x 512`` PCM16 samples,
+where ``mic_num`` is the value 3 or 4 passed at creation. Input is planar and
+channel-major: ``[ch0(512), ch1(512), ch2(512)]`` for three microphones or
+``[ch0(512), ch1(512), ch2(512), ch3(512)]`` for four. It writes 512 mono
+PCM16 samples. The process call performs no allocation.
 
 Select one of the fixed 0, 90, 180, or 270 degree beams during creation, or
-change it later with ``esp_fixbeam_set_output_beam()``.
+change it later with ``esp_fixbeam_set_output_beam()``. These values are
+nominal look directions. Actual beam width depends on array coordinates,
+frequency, and adaptive weights, and should be measured separately for the
+three- and four-microphone configurations.
 
 The stream has one 512-sample overlap tail. Before the first call, the
 preceding input is treated as zero. After the final input block, call
@@ -116,10 +154,30 @@ Minimal Example
    esp_fixbeam_flush(fixbeam, output, &valid_samples);
    esp_fixbeam_destroy(fixbeam);
 
+A three-microphone application uses three coordinates, ``mic_num = 3``, and a
+three-channel input buffer:
+
+.. code-block:: c
+
+   plane_coord_t mic3_coord[3] = {
+       { 0.0346410162f,  0.0f,  0.0f},
+       {-0.0173205081f,  0.03f, 0.0f},
+       {-0.0173205081f, -0.03f, 0.0f},
+   };
+   fixbeam_handle_t *fixbeam3 =
+       esp_fixbeam_create(mic3_coord, 3, ESP_FIXBEAM_BEAM_0_DEG);
+   if (fixbeam3 == NULL) {
+       return;
+   }
+   int16_t input3[3 * ESP_FIXBEAM_HOP_SIZE] = {0};
+   int16_t output3[ESP_FIXBEAM_HOP_SIZE];
+   esp_fixbeam_process(fixbeam3, input3, output3);
+   esp_fixbeam_destroy(fixbeam3);
+
 Performance and Memory
 ----------------------
 
-The following measurements use ESP-IDF
+The following four-microphone measurements use ESP-IDF
 ``v6.1-beta1-685-g6a9c44fe7e7``, a 512-sample/32 ms hop, and the maximum
 configured CPU and PSRAM clocks:
 
@@ -159,7 +217,8 @@ Across the 0, 90, 180, and 270 degree beams, the worst average CPU usage is
 measured frame times are 8.198 ms, 11.563 ms, and 17.167 ms respectively,
 all below the 32 ms real-time budget.
 
-One instance uses 699,240 bytes of PSRAM. The handle, algorithm state, audio
+One four-microphone instance uses 699,240 bytes of PSRAM in this
+configuration. The handle, algorithm state, audio
 buffers, and workspaces reside in PSRAM. The FFT library additionally uses
 96 bytes of shared internal-RAM metadata. The first process call allocates no
 additional memory, and destroying the instance returns both heap deltas to
@@ -169,8 +228,8 @@ Error Handling
 --------------
 
 Create returns ``NULL`` for a null coordinate array, a microphone count other
-than four, an invalid beam, or insufficient memory. The other functions
-silently ignore invalid handles, pointers, and beam values without modifying
-output or state. ``esp_fixbeam_destroy(NULL)`` is safe.
+than three or four, an invalid beam, or insufficient memory. The other
+functions silently ignore invalid handles, pointers, and beam values without
+modifying output or state. ``esp_fixbeam_destroy(NULL)`` is safe.
 ``esp_fixbeam_reset()`` clears state before a new independent stream. A handle
 does not support concurrent calls.
